@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI/CD &amp; DevOps Workflow Blueprint — ทีมพัฒนา 4 คน</title>
+
+  <!-- Google Fonts: IBM Plex Sans Thai + JetBrains Mono + Caveat (editorial annotations) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            note: ['"Caveat"', '"IBM Plex Sans Thai"', 'cursive'],
+          },
+          colors: {
+            paper: '#F7F3EA',
+            card: '#FFFDF8',
+            ink: '#1C1917',
+            graphite: '#44403C',
+            pencil: '#78716C',
+            rule: '#D8D0C2',
+            be: '#1D4ED8',
+            fe: '#6D28D9',
+            infra: '#047857',
+            redpen: '#B91C1C',
+            ochre: '#B45309',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- GSAP 3 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- Mermaid.js -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+
+  <style>
+    :root {
+      --desk: #D9D2C5;
+      --paper: #F7F3EA;
+      --card: #FFFDF8;
+      --ink: #1C1917;
+      --graphite: #44403C;
+      --pencil: #78716C;
+      --rule: #D6CEC0;
+      --be: #1D4ED8;
+      --fe: #6D28D9;
+      --infra: #047857;
+      --redpen: #B91C1C;
+      --ochre: #B45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
+    }
+
+    /* Warm Studio Desk Backdrop */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 40%, #E5DFD3 0%, #CFC7B8 100%);
+    }
+
+    /* 16:9 Physical Drafting Sheet Stage */
+    #stage {
+      width: 1600px;
+      height: 900px;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--paper);
+      border: 1px solid #C5BCB0;
+      border-radius: 4px;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.7) inset,
+        0 24px 60px rgba(28, 25, 23, 0.22),
+        0 6px 16px rgba(28, 25, 23, 0.10);
+      transform-origin: center center;
+    }
+
+    /* Subtle Paper Grain + Architectural Drafting Dot Grid */
+    .paper-texture {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(28, 25, 23, 0.11) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .paper-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      pointer-events: none;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Tactile Paper Surfaces & Editorial Styles */
+    .paper-sheet {
+      background: var(--card);
+      border: 1.5px solid #292524;
+      box-shadow: 4px 4px 0px #D6CEC0;
+    }
+
+    .paper-card-soft {
+      background: #FFFDF9;
+      border: 1px solid #CFC6B7;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.05);
+    }
+
+    .sticky-note {
+      background: #FEF9E2;
+      border: 1px solid #E5D49A;
+      box-shadow: 3px 4px 0px rgba(120, 113, 108, 0.18);
+      position: relative;
+    }
+
+    .sticky-note::before {
+      content: '';
+      position: absolute;
+      top: -7px;
+      left: 24px;
+      width: 48px;
+      height: 14px;
+      background: rgba(214, 206, 192, 0.65);
+      border: 1px solid rgba(120, 113, 108, 0.2);
+      transform: rotate(-1.5deg);
+    }
+
+    .highlighter {
+      background: linear-gradient(180deg, transparent 56%, #FDE68A 56%, #FDE68A 92%, transparent 92%);
+      padding: 0 4px;
+    }
+
+    .highlighter-blue {
+      background: linear-gradient(180deg, transparent 58%, #DBEAFE 58%, #DBEAFE 94%, transparent 94%);
+      padding: 0 4px;
+    }
+
+    .highlighter-green {
+      background: linear-gradient(180deg, transparent 58%, #D1FAE5 58%, #D1FAE5 94%, transparent 94%);
+      padding: 0 4px;
+    }
+
+    .rubber-stamp {
+      border: 2.5px solid #047857;
+      color: #047857;
+      transform: rotate(-2.5deg);
+      letter-spacing: 0.08em;
+      box-shadow: inset 0 0 0 1px rgba(4, 120, 87, 0.25);
+    }
+
+    .notebook-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 31px,
+        rgba(120, 113, 108, 0.16) 32px
+      );
+    }
+
+    /* Slides */
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 46px 64px 54px 64px;
+      display: none;
+      flex-direction: column;
+      z-index: 2;
+    }
+    .slide.active {
+      display: flex;
+    }
+
+    /* Reveal States (HTML) */
+    [data-step] {
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+    }
+    [data-step].revealed {
+      pointer-events: auto;
+    }
+
+    /* SVG Flowing Ink Paths (Crisp Draft Motion, Zero Neon) */
+    .ink-flow {
+      stroke-dasharray: 8 7;
+      animation: inkDash 1.5s linear infinite;
+    }
+    .ink-flow-fast {
+      stroke-dasharray: 7 5;
+      animation: inkDash 0.9s linear infinite;
+    }
+    .ink-flow-slow {
+      stroke-dasharray: 10 9;
+      animation: inkDash 2.3s linear infinite;
+    }
+    @keyframes inkDash {
+      from { stroke-dashoffset: 30; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Pencil-to-Ink SVG Step Reveal */
+    [data-svg-step] {
+      opacity: 0.14;
+      filter: grayscale(85%);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+    [data-svg-step].svg-revealed {
+      opacity: 1;
+      filter: grayscale(0%);
+    }
+    [data-svg-step].svg-current {
+      opacity: 1;
+      filter: grayscale(0%);
+    }
+
+    /* Auto-Hide Bottom Paper Toolbar */
+    #dock-zone {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 76px;
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 14px;
+      pointer-events: auto;
+    }
+
+    #bottom-dock {
+      transform: translateY(84px);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #dock-zone:hover #bottom-dock,
+    #bottom-dock.pinned {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Index-Card Speaker Cues Drawer */
+    #speaker-drawer {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translate(-50%, 160%);
+      width: min(920px, 92vw);
+      z-index: 65;
+      background: #FFFDF5;
+      border: 1.5px solid #292524;
+      border-top: 4px solid #B91C1C;
+      box-shadow: 6px 8px 0px rgba(28, 25, 23, 0.16), 0 18px 40px rgba(28, 25, 23, 0.16);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #speaker-drawer.open {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Mermaid Modal (Paper Print Sheet) */
+    #mermaid-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(28, 25, 23, 0.52);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    #mermaid-modal.open {
+      display: flex;
+    }
+    #mermaid-code-box {
+      user-select: text;
+    }
+
+    /* Editorial Ink Progress Bar */
+    #progress-bar-track {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(28, 25, 23, 0.12);
+      z-index: 70;
+    }
+    #progress-bar-fill {
+      height: 100%;
+      width: 10%;
+      background: #1C1917;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    svg text {
+      font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
+    }
+    .svg-mono {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    .svg-note {
+      font-family: 'Caveat', 'IBM Plex Sans Thai', cursive !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #EFE9DD; }
+    ::-webkit-scrollbar-thumb { background: #B8AEA0; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8A8175; }
+  </style>
+</head>
+<body>
+
+  <!-- GLOBAL SVG DEFS (Crisp Print Arrowheads & Hatch Patterns — Zero Neon Glows) -->
+  <svg id="global-svg-defs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <!-- Technical Ink Arrowheads -->
+      <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1C1917" />
+      </marker>
+      <marker id="arr-be" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8" />
+      </marker>
+      <marker id="arr-fe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#6D28D9" />
+      </marker>
+      <marker id="arr-infra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#047857" />
+      </marker>
+      <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#B91C1C" />
+      </marker>
+      <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#B45309" />
+      </marker>
+      <marker id="arr-pencil" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#78716C" />
+      </marker>
+
+      <!-- Architectural Diagonal Hatch Pattern -->
+      <pattern id="hatch-red" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#B91C1C" stroke-width="1" stroke-opacity="0.16" />
+      </pattern>
+      <pattern id="hatch-green" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#047857" stroke-width="1" stroke-opacity="0.14" />
+      </pattern>
+      <pattern id="hatch-blue" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#1D4ED8" stroke-width="1" stroke-opacity="0.12" />
+      </pattern>
+    </defs>
+  </svg>
+
+  <!-- 16:9 VIEWPORT & PHYSICAL DRAFTING SHEET STAGE -->
+  <div id="viewport">
+    <div id="stage">
+      <!-- Real Paper Texture & Fine Drafting Dots -->
+      <div class="paper-texture"></div>
+      <div class="paper-grain"></div>
+
+      <!-- Subtle Editorial Running Folio Frame -->
+      <div class="absolute top-0 left-0 right-0 h-[3px] bg-ink z-30"></div>
+
+      <!-- Top-Right Editorial Folio (Page Number + Step Marks + Mermaid Button) -->
+      <div class="absolute top-6 right-14 z-40 flex items-center gap-3">
+        <button id="btn-mermaid-top" onclick="openMermaidModal()" title="เปิดดูผัง Mermaid.js และคัดลอกโค้ด (ปุ่ม M)"
+          class="hidden items-center gap-1.5 px-3 py-1 rounded border border-stone-400/80 bg-[#FFFDF8] hover:bg-stone-100 text-stone-700 text-xs font-medium transition cursor-pointer">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5 text-be"></i>
+          <span>Mermaid</span>
+          <span class="font-mono text-[10px] px-1 rounded bg-stone-200 text-stone-700">M</span>
+        </button>
+
+        <!-- Step Reveal Progress Ticks -->
+        <div id="step-dots" class="flex items-center gap-1.5 px-2.5 py-1 rounded border border-stone-300 bg-[#FFFDF8]"></div>
+
+        <!-- Page Folio -->
+        <div class="font-mono text-xs tracking-widest text-stone-600 pl-1">
+          <span id="slide-num-current" class="text-ink font-bold text-sm">01</span>
+          <span class="text-stone-400 mx-0.5">/</span>
+          <span id="slide-num-total" class="text-stone-500">10</span>
+        </div>
+      </div>
+
+      <!-- Subtle Bottom-Left Running Footer -->
+      <div class="absolute bottom-4 left-16 z-30 flex items-center gap-3 text-[11px] font-mono text-stone-500 tracking-wide">
+        <span>DOC-2026 / DEVOPS-WORKFLOW</span>
+        <span class="text-stone-300">|</span>
+        <span id="footer-section-label">CI/CD BLUEPRINT — 4-DEV TEAM</span>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 01: EDITORIAL TITLE SHEET (COVER)                            -->
+      <!-- ================================================================== -->
+      <section class="slide active" data-slide="1" data-steps="0" data-title="หน้าปก: CI/CD Blueprint">
+        <div class="flex-1 flex flex-col justify-between pt-4 pb-4">
+          <!-- Top Meta Strip -->
+          <div class="flex items-center justify-between border-b border-stone-300 pb-4 pr-56">
+            <div class="flex items-center gap-3">
+              <span class="px-2.5 py-0.5 bg-ink text-[#FFFDF8] font-mono text-xs font-semibold tracking-wider">TECH BRIEFING</span>
+              <span class="text-sm text-stone-600 font-medium">เสนอพี่เลี้ยง &amp; หัวหน้าทีม • เวลาบรรยาย ~10 นาที</span>
+            </div>
+            <div class="font-mono text-xs text-stone-500">REV 1.0 • 16:9 HANDOUT</div>
+          </div>
+
+          <!-- Center Editorial Split -->
+          <div class="grid grid-cols-12 gap-10 items-center my-auto py-4">
+            <!-- Left Typography Block -->
+            <div class="col-span-7 pr-4">
+              <p class="font-mono text-xs uppercase tracking-[0.2em] text-stone-500 mb-4">
+                Engineering Process &amp; Release Architecture
+              </p>
+              <h1 class="text-[56px] font-bold leading-[1.16] text-ink tracking-tight mb-5">
+                วางระบบ <span class="highlighter">CI/CD &amp; Workflow</span><br />
+                สำหรับทีม Dev 4 คน<br />
+                ที่ Requirement เปลี่ยนบ่อย
+              </h1>
+              <p class="text-[19px] text-stone-700 leading-relaxed max-w-2xl mb-8">
+                ออกแบบสายพานการทำงานร่วมกันระหว่าง Backend 2 คน, Frontend 1 คน และ Infra/DB 1 คน
+                ให้ทำงานคู่ขนานได้จริง ลดโค้ดชน ไม่ต้องรอกัน และขึ้น Production ได้มั่นใจทุกวัน
+              </p>
+
+              <!-- Role Legend Strip (Clean Print Tags — No Glass, No Neon) -->
+              <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-stone-300">
+                <div class="flex items-center gap-2.5 pt-4 pr-4 border-r border-stone-300">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-be"></span>
+                  <div>
+                    <div class="font-mono text-[11px] font-bold text-be">BACKEND × 2</div>
+                    <div class="text-sm font-semibold text-ink">BE1 &amp; BE2</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 pt-4 pr-4 border-r border-stone-300">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-fe"></span>
+                  <div>
+                    <div class="font-mono text-[11px] font-bold text-fe">FRONTEND × 1</div>
+                    <div class="text-sm font-semibold text-ink">FE Developer</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 pt-4">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-infra"></span>
+                  <div>
+                    <div class="font-mono text-[11px] font-bold text-infra">INFRA / DB × 1</div>
+                    <div class="text-sm font-semibold text-ink">Deploy &amp; Server</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Architectural Blueprint Sketch SVG -->
+            <div class="col-span-5">
+              <div class="paper-sheet p-5 relative bg-[#FFFDF8]">
+                <!-- Drafting Corner Marks -->
+                <div class="flex items-center justify-between border-b border-stone-300 pb-2.5 mb-2">
+                  <span class="font-mono text-[11px] font-bold text-stone-600 tracking-wider">FIG 01 — CONTINUOUS LOOP</span>
+                  <span class="font-note text-lg text-be">drafted for 4 devs</span>
+                </div>
+
+                <svg viewBox="0 0 520 430" class="w-full h-[390px]">
+                  <!-- Drafting Crosshairs -->
+                  <line x1="260" y1="20" x2="260" y2="410" stroke="#E5DFD3" stroke-width="1" stroke-dasharray="4 4" />
+                  <line x1="20" y1="215" x2="500" y2="215" stroke="#E5DFD3" stroke-width="1" stroke-dasharray="4 4" />
+
+                  <!-- Hand-Crafted Blueprint Infinity Track -->
+                  <path id="c1-loop"
+                    d="M 260 215 C 205 118, 86 118, 86 215 C 86 312, 205 312, 260 215 C 315 118, 434 118, 434 215 C 434 312, 315 312, 260 215 Z"
+                    fill="none" stroke="#E7E0D2" stroke-width="26" stroke-linecap="round" />
+                  <path
+                    d="M 260 215 C 205 118, 86 118, 86 215 C 86 312, 205 312, 260 215 C 315 118, 434 118, 434 215 C 434 312, 315 312, 260 215 Z"
+                    fill="none" stroke="#1C1917" stroke-width="2.2" class="ink-flow" />
+
+                  <!-- Moving Ink Commit Markers -->
+                  <circle r="6.5" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="2">
+                    <animateMotion dur="6s" repeatCount="indefinite">
+                      <mpath href="#c1-loop" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="6.5" fill="#047857" stroke="#FFFDF8" stroke-width="2">
+                    <animateMotion dur="6s" begin="-3s" repeatCount="indefinite">
+                      <mpath href="#c1-loop" />
+                    </animateMotion>
+                  </circle>
+
+                  <!-- Center Intersection Seal -->
+                  <circle cx="260" cy="215" r="38" fill="#FFFDF8" stroke="#1C1917" stroke-width="2.2" />
+                  <circle cx="260" cy="215" r="32" fill="none" stroke="#D6CEC0" stroke-width="1" stroke-dasharray="3 3" />
+                  <text x="260" y="212" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700" class="svg-mono">CI/CD</text>
+                  <text x="260" y="229" text-anchor="middle" fill="#78716C" font-size="10" class="svg-mono">PIPELINE</text>
+
+                  <!-- Loop Annotations -->
+                  <text x="155" y="210" text-anchor="middle" fill="#1D4ED8" font-size="14" font-weight="700">CI</text>
+                  <text x="155" y="228" text-anchor="middle" fill="#44403C" font-size="11">Build &amp; Test</text>
+
+                  <text x="365" y="210" text-anchor="middle" fill="#047857" font-size="14" font-weight="700">CD</text>
+                  <text x="365" y="228" text-anchor="middle" fill="#44403C" font-size="11">Stage &amp; Prod</text>
+
+                  <!-- 4 Technical Index Labels -->
+                  <!-- BE1 -->
+                  <rect x="28" y="34" width="142" height="48" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+                  <text x="42" y="55" fill="#1D4ED8" font-size="12" font-weight="700" class="svg-mono">BE1 • API</text>
+                  <text x="42" y="73" fill="#1C1917" font-size="11">Contract + Code</text>
+                  <line x1="120" y1="82" x2="140" y2="128" stroke="#1D4ED8" stroke-width="1.2" stroke-dasharray="3 3" />
+
+                  <!-- BE2 -->
+                  <rect x="28" y="348" width="142" height="48" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+                  <text x="42" y="369" fill="#1D4ED8" font-size="12" font-weight="700" class="svg-mono">BE2 • LOGIC</text>
+                  <text x="42" y="387" fill="#1C1917" font-size="11">Peer Review + Test</text>
+                  <line x1="120" y1="348" x2="140" y2="302" stroke="#1D4ED8" stroke-width="1.2" stroke-dasharray="3 3" />
+
+                  <!-- FE -->
+                  <rect x="350" y="34" width="142" height="48" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5" />
+                  <text x="364" y="55" fill="#6D28D9" font-size="12" font-weight="700" class="svg-mono">FE • CLIENT</text>
+                  <text x="364" y="73" fill="#1C1917" font-size="11">Mock → Staging UI</text>
+                  <line x1="400" y1="82" x2="380" y2="128" stroke="#6D28D9" stroke-width="1.2" stroke-dasharray="3 3" />
+
+                  <!-- Infra -->
+                  <rect x="350" y="348" width="142" height="48" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.5" />
+                  <text x="364" y="369" fill="#047857" font-size="12" font-weight="700" class="svg-mono">INFRA / DB</text>
+                  <text x="364" y="387" fill="#1C1917" font-size="11">Auto Deploy &amp; Safe DB</text>
+                  <line x1="400" y1="348" x2="380" y2="302" stroke="#047857" stroke-width="1.2" stroke-dasharray="3 3" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Agenda Index Strip + Controls -->
+          <div class="grid grid-cols-4 gap-4 border-t border-stone-300 pt-4 text-xs text-stone-600">
+            <div><span class="font-mono font-bold text-ink mr-1.5">01–02</span> พื้นฐาน CI/CD &amp; Manual vs Auto</div>
+            <div><span class="font-mono font-bold text-ink mr-1.5">03–05</span> ปัญหาทีม 4 คน &amp; เลือก Workflow</div>
+            <div><span class="font-mono font-bold text-ink mr-1.5">06–08</span> แผนผังทำงานร่วมกัน 4 ตำแหน่ง</div>
+            <div class="text-right font-mono text-stone-500">
+              <span class="px-1.5 py-0.5 border border-stone-400 rounded bg-[#FFFDF8] text-ink">Space</span> ถัดไป
+              <span class="mx-1">·</span>
+              <span class="px-1.5 py-0.5 border border-stone-400 rounded bg-[#FFFDF8] text-ink">S</span> โพยพากย์
+              <span class="mx-1">·</span>
+              <span class="px-1.5 py-0.5 border border-stone-400 rounded bg-[#FFFDF8] text-ink">M</span> Mermaid
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 02: WHAT IS CI/CD? — ENGINEERING SCHEMATIC + RULED COLUMNS   -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="2" data-steps="3" data-title="CI/CD คืออะไร?">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-be font-semibold mb-1">PART 01 — FUNDAMENTALS</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">CI/CD คืออะไร? — สายพานผลิตและส่งมอบซอฟต์แวร์อัตโนมัติ</h2>
+        </div>
+
+        <!-- Schematic Diagram Frame (Engineering Blueprint Sheet) -->
+        <div class="paper-sheet p-4 mb-6 bg-[#FFFDF8]" style="height: 365px;">
+          <svg viewBox="0 0 1440 330" class="w-full h-full">
+            <!-- CI Bracket Region (Step 1) -->
+            <g data-svg-step="1">
+              <rect x="18" y="16" width="808" height="296" rx="4" fill="url(#hatch-blue)" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="6 5" />
+              <rect x="34" y="8" width="320" height="26" fill="#FFFDF8" />
+              <text x="42" y="25" fill="#1D4ED8" font-size="13" font-weight="700" class="svg-mono">CI — CONTINUOUS INTEGRATION (รวมโค้ด &amp; เทสต์)</text>
+            </g>
+
+            <!-- CD Bracket Region (Step 2) -->
+            <g data-svg-step="2">
+              <rect x="848" y="16" width="574" height="296" rx="4" fill="url(#hatch-green)" stroke="#047857" stroke-width="1.5" stroke-dasharray="6 5" />
+              <rect x="864" y="8" width="350" height="26" fill="#FFFDF8" />
+              <text x="872" y="25" fill="#047857" font-size="13" font-weight="700" class="svg-mono">CD — CONTINUOUS DELIVERY / DEPLOYMENT</text>
+            </g>
+
+            <!-- Connecting Pipeline Lines -->
+            <path d="M 244 156 L 318 156" stroke="#1C1917" stroke-width="2.2" class="ink-flow" marker-end="url(#arr-ink)" />
+            <path d="M 524 156 L 598 156" stroke="#1C1917" stroke-width="2.2" class="ink-flow" marker-end="url(#arr-ink)" />
+            <path d="M 804 156 L 888 156" stroke="#1C1917" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-ink)" />
+            <path d="M 1094 156 L 1200 156" stroke="#047857" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-infra)" />
+
+            <!-- Animated Solid Ink Artifact Dots -->
+            <circle r="6" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="2" data-svg-step="1">
+              <animateMotion dur="4.2s" repeatCount="indefinite" path="M 244 156 L 804 156" />
+            </circle>
+            <circle r="6" fill="#047857" stroke="#FFFDF8" stroke-width="2" data-svg-step="2">
+              <animateMotion dur="3.0s" repeatCount="indefinite" path="M 804 156 L 1200 156" />
+            </circle>
+
+            <!-- STAGE 1: CODE -->
+            <g data-svg-step="1">
+              <rect x="44" y="88" width="200" height="136" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="44" y="88" width="200" height="28" fill="#EFF6FF" stroke="#1C1917" stroke-width="1.5" />
+              <text x="58" y="106" fill="#1D4ED8" font-size="11" font-weight="700" class="svg-mono">STAGE 01</text>
+              <text x="144" y="150" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Code</text>
+              <text x="144" y="176" text-anchor="middle" fill="#44403C" font-size="13">Git Push / Open PR</text>
+              <text x="144" y="204" text-anchor="middle" fill="#1D4ED8" font-size="11" class="svg-mono">on: pull_request</text>
+            </g>
+
+            <!-- STAGE 2: BUILD -->
+            <g data-svg-step="1">
+              <rect x="324" y="88" width="200" height="136" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="324" y="88" width="200" height="28" fill="#EFF6FF" stroke="#1C1917" stroke-width="1.5" />
+              <text x="338" y="106" fill="#1D4ED8" font-size="11" font-weight="700" class="svg-mono">STAGE 02</text>
+              <text x="424" y="150" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Build</text>
+              <text x="424" y="176" text-anchor="middle" fill="#44403C" font-size="13">Compile + Docker Image</text>
+              <text x="424" y="204" text-anchor="middle" fill="#1D4ED8" font-size="11" class="svg-mono">Lint &amp; TypeCheck</text>
+            </g>
+
+            <!-- STAGE 3: AUTOMATED TEST -->
+            <g data-svg-step="1">
+              <rect x="604" y="88" width="200" height="136" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="604" y="88" width="200" height="28" fill="#F5F3FF" stroke="#1C1917" stroke-width="1.5" />
+              <text x="618" y="106" fill="#6D28D9" font-size="11" font-weight="700" class="svg-mono">STAGE 03</text>
+              <text x="704" y="150" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Auto Test</text>
+              <text x="704" y="176" text-anchor="middle" fill="#44403C" font-size="13">Unit + API Integration</text>
+              <text x="704" y="204" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="700" class="svg-mono">Fail = Block Merge</text>
+
+              <!-- Red-Pen Fast Feedback Loop -->
+              <path d="M 704 224 L 704 274 L 144 274 L 144 232" fill="none" stroke="#B91C1C" stroke-width="1.8" class="ink-flow-slow" marker-end="url(#arr-red)" />
+              <rect x="330" y="260" width="194" height="26" fill="#FFFDF8" stroke="#B91C1C" stroke-width="1.2" />
+              <text x="427" y="278" text-anchor="middle" fill="#B91C1C" font-size="12" font-weight="700">Fast Feedback (&lt; 3 นาที)</text>
+            </g>
+
+            <!-- STAGE 4: STAGING -->
+            <g data-svg-step="2">
+              <rect x="894" y="88" width="200" height="136" rx="4" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="894" y="88" width="200" height="28" fill="#ECFDF5" stroke="#1C1917" stroke-width="1.5" />
+              <text x="908" y="106" fill="#047857" font-size="11" font-weight="700" class="svg-mono">STAGE 04</text>
+              <text x="994" y="150" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Staging</text>
+              <text x="994" y="176" text-anchor="middle" fill="#44403C" font-size="13">Auto Deploy จำลองจริง</text>
+              <text x="994" y="204" text-anchor="middle" fill="#047857" font-size="11" class="svg-mono">QA / PO Verification</text>
+
+              <!-- Approval Diamond Gate -->
+              <polygon points="1147,120 1185,156 1147,192 1109,156" fill="#FEF9E2" stroke="#B45309" stroke-width="1.8" />
+              <text x="1147" y="153" text-anchor="middle" fill="#92400E" font-size="10" font-weight="700">1-Click</text>
+              <text x="1147" y="166" text-anchor="middle" fill="#92400E" font-size="10" font-weight="700">OK?</text>
+            </g>
+
+            <!-- STAGE 5: PRODUCTION -->
+            <g data-svg-step="2">
+              <!-- Double-bordered important terminal node -->
+              <rect x="1206" y="88" width="198" height="136" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="2.5" />
+              <rect x="1211" y="93" width="188" height="126" rx="2" fill="none" stroke="#047857" stroke-width="0.9" stroke-dasharray="3 2" />
+              <text x="1305" y="114" text-anchor="middle" fill="#047857" font-size="11" font-weight="700" class="svg-mono">STAGE 05 • LIVE</text>
+              <text x="1305" y="150" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Production</text>
+              <text x="1305" y="176" text-anchor="middle" fill="#44403C" font-size="13">ผู้ใช้งานจริง</text>
+              <text x="1305" y="204" text-anchor="middle" fill="#047857" font-size="11" font-weight="700" class="svg-mono">Health Check + Rollback</text>
+            </g>
+
+            <!-- Step 3: Editorial Margin Callout -->
+            <g data-svg-step="3">
+              <line x1="1147" y1="196" x2="1147" y2="255" stroke="#B45309" stroke-width="1.5" stroke-dasharray="3 3" />
+              <rect x="880" y="255" width="524" height="42" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.4" />
+              <text x="1142" y="281" text-anchor="middle" fill="#78350F" font-size="13.5" font-weight="600">
+                Delivery = กด Approve ก่อนขึ้น Prod (แนะนำ)  |  Deployment = ขึ้น Prod อัตโนมัติ 100%
+              </text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Editorial Unboxed 3-Column Ruled Notes (Not AI Bento Boxes!) -->
+        <div class="grid grid-cols-3 gap-0 flex-1 pt-2">
+          <div data-step="1" class="pr-8 border-r border-stone-300 flex flex-col justify-start">
+            <div class="flex items-baseline gap-2.5 mb-2">
+              <span class="font-mono text-2xl font-bold text-be">01</span>
+              <h3 class="text-lg font-bold text-ink">Continuous Integration (CI)</h3>
+            </div>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              รวมโค้ดเข้าจุดศูนย์กลางบ่อยๆ ทุกครั้งที่เปิด Pull Request ระบบจะ Build, Lint และรัน Automated Test ให้ทันที เพื่อจับบั๊กตั้งแต่เนิ่นๆ
+            </p>
+          </div>
+
+          <div data-step="2" class="px-8 border-r border-stone-300 flex flex-col justify-start">
+            <div class="flex items-baseline gap-2.5 mb-2">
+              <span class="font-mono text-2xl font-bold text-infra">02</span>
+              <h3 class="text-lg font-bold text-ink">Continuous Delivery (CD)</h3>
+            </div>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              โค้ดที่ผ่าน CI จะถูกส่งขึ้น <span class="highlighter-green font-semibold">Staging</span> อัตโนมัติ พร้อมให้ทีมตรวจเช็ค แล้วรอคนกดยืนยัน 1 คลิกเพื่อขึ้น Production
+            </p>
+          </div>
+
+          <div data-step="3" class="pl-8 flex flex-col justify-start">
+            <div class="flex items-baseline gap-2.5 mb-2">
+              <span class="font-mono text-2xl font-bold text-ochre">03</span>
+              <h3 class="text-lg font-bold text-ink">Delivery vs Deployment</h3>
+            </div>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              <strong>Deployment</strong> คือปล่อยขึ้นจริงทันทีไม่ต้องกดยืนยัน — สำหรับทีม 4 คน ควรเริ่มที่ <span class="highlighter font-semibold">Continuous Delivery</span> เพื่อมีจุดเบรกที่ปลอดภัย
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 03: MANUAL VS CI/CD — TWO-PAGE NOTEBOOK SPREAD               -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="3" data-steps="3" data-title="Manual vs CI/CD">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-redpen font-semibold mb-1">PART 02 — BEFORE &amp; AFTER</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">การทำงานแบบเดิม (Manual) เทียบกับสายพาน CI/CD</h2>
+        </div>
+
+        <!-- Two-Page Book Spread -->
+        <div class="grid grid-cols-2 gap-8 mb-5" style="height: 430px;">
+          <!-- Left Page: Manual (Tinted aged paper + Red pen marks) -->
+          <div data-step="1" class="bg-[#F2EAE4] border-2 border-[#A89A8E] p-5 flex flex-col relative shadow-[4px_4px_0_#CFC5BA]">
+            <div class="flex items-center justify-between border-b border-[#C9BDB1] pb-3 mb-3">
+              <div>
+                <span class="font-mono text-[11px] font-bold text-redpen tracking-wider uppercase">BEFORE / LEGACY</span>
+                <h3 class="text-2xl font-bold text-ink">แบบเดิม: Deploy มือ</h3>
+              </div>
+              <span class="px-3 py-1 border border-redpen text-redpen font-mono text-xs font-bold bg-[#FFF8F6]">2 – 4 ชม. / รอบ</span>
+            </div>
+
+            <svg viewBox="0 0 660 285" class="w-full flex-1">
+              <path d="M 162 76 L 236 76" stroke="#B91C1C" stroke-width="2" class="ink-flow-slow" marker-end="url(#arr-red)" />
+              <path d="M 426 76 L 494 76" stroke="#B91C1C" stroke-width="2" class="ink-flow-slow" marker-end="url(#arr-red)" />
+              <path d="M 572 116 L 572 172 L 428 172" stroke="#B91C1C" stroke-width="2" class="ink-flow-slow" marker-end="url(#arr-red)" />
+              <path d="M 234 172 L 166 172" stroke="#B91C1C" stroke-width="2" class="ink-flow-slow" marker-end="url(#arr-red)" />
+
+              <circle r="5.5" fill="#B91C1C" stroke="#FFFDF8" stroke-width="1.5">
+                <animateMotion dur="5.8s" repeatCount="indefinite" path="M 162 76 L 572 76 L 572 172 L 90 172" />
+              </circle>
+
+              <rect x="14" y="38" width="146" height="76" rx="3" fill="#FFFDF8" stroke="#78716C" stroke-width="1.5" />
+              <text x="87" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">รวมโค้ดทีเดียว</text>
+              <text x="87" y="94" text-anchor="middle" fill="#B91C1C" font-size="12">Conflict กองโต</text>
+
+              <rect x="242" y="38" width="182" height="76" rx="3" fill="#FFFDF8" stroke="#78716C" stroke-width="1.5" />
+              <text x="333" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">Build มือ / SSH</text>
+              <text x="333" y="94" text-anchor="middle" fill="#78716C" font-size="12">"เครื่องผมรันได้นะ"</text>
+
+              <rect x="500" y="38" width="146" height="76" rx="3" fill="#FFFDF8" stroke="#78716C" stroke-width="1.5" />
+              <text x="573" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">แก้ SQL มือ</text>
+              <text x="573" y="94" text-anchor="middle" fill="#B91C1C" font-size="12">เสี่ยงลืม Schema</text>
+
+              <rect x="242" y="134" width="182" height="76" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2" />
+              <text x="333" y="166" text-anchor="middle" fill="#991B1B" font-size="15" font-weight="700">Production ล่ม</text>
+              <text x="333" y="190" text-anchor="middle" fill="#44403C" font-size="12">ผู้ใช้เจอ Error สดๆ</text>
+
+              <rect x="14" y="134" width="146" height="76" rx="3" fill="#FFFDF8" stroke="#B45309" stroke-width="1.6" />
+              <text x="87" y="166" text-anchor="middle" fill="#92400E" font-size="14" font-weight="700">Hotfix มือดึกๆ</text>
+              <text x="87" y="190" text-anchor="middle" fill="#78716C" font-size="12">ย้อนกลับยากมาก</text>
+
+              <line x1="14" y1="238" x2="646" y2="238" stroke="#C9BDB1" stroke-width="1" />
+              <text x="330" y="264" text-anchor="middle" fill="#991B1B" font-size="13.5" font-weight="600">
+                ผลเสีย: ทีมกลัวการ Deploy • ดองงานไว้ปล่อยทีละก้อนใหญ่ • รับมือบรีฟเปลี่ยนไม่ทัน
+              </text>
+            </svg>
+          </div>
+
+          <!-- Right Page: Automated CI/CD (Crisp Ivory Blueprint) -->
+          <div data-step="2" class="bg-[#FFFDF8] border-2 border-ink p-5 flex flex-col relative shadow-[4px_4px_0_#1C1917]">
+            <div class="flex items-center justify-between border-b border-stone-300 pb-3 mb-3">
+              <div>
+                <span class="font-mono text-[11px] font-bold text-infra tracking-wider uppercase">AFTER / AUTOMATED</span>
+                <h3 class="text-2xl font-bold text-ink">แบบใหม่: สายพาน CI/CD</h3>
+              </div>
+              <span class="px-3 py-1 border border-infra text-infra font-mono text-xs font-bold bg-[#ECFDF5]">5 – 10 นาที / รอบ</span>
+            </div>
+
+            <svg viewBox="0 0 660 285" class="w-full flex-1">
+              <path d="M 162 76 L 236 76" stroke="#1D4ED8" stroke-width="2.2" class="ink-flow-fast" marker-end="url(#arr-be)" />
+              <path d="M 426 76 L 494 76" stroke="#6D28D9" stroke-width="2.2" class="ink-flow-fast" marker-end="url(#arr-fe)" />
+              <path d="M 572 116 L 572 172 L 428 172" stroke="#047857" stroke-width="2.2" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+              <path d="M 234 172 L 166 172" stroke="#047857" stroke-width="2.2" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+
+              <circle r="5.5" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="1.5">
+                <animateMotion dur="3.0s" repeatCount="indefinite" path="M 162 76 L 572 76 L 572 172 L 90 172" />
+              </circle>
+              <circle r="5.5" fill="#047857" stroke="#FFFDF8" stroke-width="1.5">
+                <animateMotion dur="3.0s" begin="-1.5s" repeatCount="indefinite" path="M 162 76 L 572 76 L 572 172 L 90 172" />
+              </circle>
+
+              <rect x="14" y="38" width="146" height="76" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6" />
+              <text x="87" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">Git Push / PR</text>
+              <text x="87" y="94" text-anchor="middle" fill="#1D4ED8" font-size="12">งานชิ้นเล็ก ส่งถี่</text>
+
+              <rect x="242" y="38" width="182" height="76" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.6" />
+              <text x="333" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">Auto Lint &amp; Test</text>
+              <text x="333" y="94" text-anchor="middle" fill="#6D28D9" font-size="12">Docker Image เดียว</text>
+
+              <rect x="500" y="38" width="146" height="76" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.6" />
+              <text x="573" y="70" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">Auto Staging</text>
+              <text x="573" y="94" text-anchor="middle" fill="#047857" font-size="12">Migrate DB อัตโนมัติ</text>
+
+              <rect x="242" y="134" width="182" height="76" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="2.2" />
+              <text x="333" y="166" text-anchor="middle" fill="#065F46" font-size="15" font-weight="700">1-Click Prod</text>
+              <text x="333" y="190" text-anchor="middle" fill="#44403C" font-size="12">Zero-Downtime</text>
+
+              <rect x="14" y="134" width="146" height="76" rx="3" fill="#FFFDF8" stroke="#1C1917" stroke-width="1.6" />
+              <text x="87" y="166" text-anchor="middle" fill="#1C1917" font-size="14" font-weight="700">Instant Rollback</text>
+              <text x="87" y="190" text-anchor="middle" fill="#047857" font-size="12">ย้อนกลับใน 30 วิ</text>
+
+              <line x1="14" y1="238" x2="646" y2="238" stroke="#D6CEC0" stroke-width="1" />
+              <text x="330" y="264" text-anchor="middle" fill="#065F46" font-size="13.5" font-weight="600">
+                ผลลัพธ์: ปล่อยงานได้ทุกวัน • ลด Human Error • ปรับตาม Requirement ใหม่ได้ทันที
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom Typographic Metric Bar (Clean Ruled Strip) -->
+        <div data-step="3" class="grid grid-cols-3 border-t-2 border-b border-ink py-4 mt-auto bg-[#FFFDF8] px-6">
+          <div class="pr-6 border-r border-stone-300 flex items-baseline justify-between">
+            <span class="font-mono text-xs uppercase text-stone-500">เวลาต่อรอบ Deploy</span>
+            <div class="text-right">
+              <span class="text-stone-400 line-through text-base mr-2">3 ชม.</span>
+              <span class="text-2xl font-bold text-infra">~5 นาที</span>
+            </div>
+          </div>
+          <div class="px-6 border-r border-stone-300 flex items-baseline justify-between">
+            <span class="font-mono text-xs uppercase text-stone-500">ความสม่ำเสมอของ Env</span>
+            <span class="text-2xl font-bold text-be">100% เหมือนเดิมทุกเครื่อง</span>
+          </div>
+          <div class="pl-6 flex items-baseline justify-between">
+            <span class="font-mono text-xs uppercase text-stone-500">เวลากู้คืน (Rollback)</span>
+            <div class="text-right">
+              <span class="text-stone-400 line-through text-base mr-2">1 ชม.+</span>
+              <span class="text-2xl font-bold text-ink">&lt; 1 นาที</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 04: 4-DEV TEAM & PAIN POINTS — WHITEBOARD + STICKY NOTES     -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="4" data-steps="4" data-title="วิเคราะห์ทีม 4 คน & Pain Points">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-ochre font-semibold mb-1">PART 03 — REAL USE CASE ANALYSIS</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">ทีม Dev 4 คน + Requirement เปลี่ยนบ่อย: 4 จุดคอขวดที่เกิดขึ้นจริง</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 flex-1 min-h-0">
+          <!-- Left: Whiteboard Architecture Diagram (7 cols) -->
+          <div class="col-span-7 paper-sheet p-4 bg-[#FFFDF8] flex flex-col">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-2 mb-1">
+              <span class="font-mono text-[11px] font-bold text-stone-500">FIG 04 — BOTTLENECK TOPOLOGY</span>
+              <span class="font-note text-lg text-redpen">red lines = friction points</span>
+            </div>
+            <svg viewBox="0 0 820 530" class="w-full flex-1">
+              <!-- Center Requirement Pressure -->
+              <circle cx="410" cy="265" r="82" fill="#FEF9E2" stroke="#B45309" stroke-width="1.8" stroke-dasharray="6 4" />
+              <circle cx="410" cy="265" r="62" fill="#FFFDF8" stroke="#B45309" stroke-width="2" />
+              <text x="410" y="258" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700">Requirement</text>
+              <text x="410" y="280" text-anchor="middle" fill="#B45309" font-size="14" font-weight="700">เปลี่ยนบ่อย</text>
+
+              <!-- 4 Team Role Cards -->
+              <g>
+                <rect x="34" y="34" width="218" height="92" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+                <text x="54" y="62" fill="#1D4ED8" font-size="11" font-weight="700" class="svg-mono">BACKEND #1</text>
+                <text x="54" y="88" fill="#1C1917" font-size="19" font-weight="700">BE1</text>
+                <text x="54" y="110" fill="#44403C" font-size="13">API / Business Logic</text>
+              </g>
+
+              <g>
+                <rect x="34" y="402" width="218" height="92" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+                <text x="54" y="430" fill="#1D4ED8" font-size="11" font-weight="700" class="svg-mono">BACKEND #2</text>
+                <text x="54" y="456" fill="#1C1917" font-size="19" font-weight="700">BE2</text>
+                <text x="54" y="478" fill="#44403C" font-size="13">API / DB Queries</text>
+              </g>
+
+              <g>
+                <rect x="568" y="34" width="218" height="92" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2" />
+                <text x="588" y="62" fill="#6D28D9" font-size="11" font-weight="700" class="svg-mono">FRONTEND × 1</text>
+                <text x="588" y="88" fill="#1C1917" font-size="19" font-weight="700">FE Developer</text>
+                <text x="588" y="110" fill="#44403C" font-size="13">UI / State / Integration</text>
+              </g>
+
+              <g>
+                <rect x="568" y="402" width="218" height="92" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="2" />
+                <text x="588" y="430" fill="#047857" font-size="11" font-weight="700" class="svg-mono">INFRA / DB × 1</text>
+                <text x="588" y="456" fill="#1C1917" font-size="19" font-weight="700">Deploy &amp; DB</text>
+                <text x="588" y="478" fill="#44403C" font-size="13">Server / Migration / Ops</text>
+              </g>
+
+              <!-- PAIN 1: BE1 <-> BE2 -->
+              <g data-svg-step="1">
+                <path d="M 143 130 L 143 396" stroke="#B91C1C" stroke-width="2.6" class="ink-flow-fast" marker-start="url(#arr-red)" marker-end="url(#arr-red)" />
+                <rect x="46" y="236" width="194" height="56" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8" />
+                <text x="143" y="260" text-anchor="middle" fill="#991B1B" font-size="13.5" font-weight="700">[01] โค้ดชนกันบ่อย</text>
+                <text x="143" y="280" text-anchor="middle" fill="#44403C" font-size="12">Merge Conflict ไฟล์เดิม</text>
+              </g>
+
+              <!-- PAIN 2: BE -> FE -->
+              <g data-svg-step="2">
+                <path d="M 256 80 L 560 80" stroke="#B91C1C" stroke-width="2.6" class="ink-flow-slow" marker-end="url(#arr-red)" />
+                <rect x="302" y="50" width="216" height="56" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8" />
+                <text x="410" y="74" text-anchor="middle" fill="#991B1B" font-size="13.5" font-weight="700">[02] FE รอ API นาน</text>
+                <text x="410" y="94" text-anchor="middle" fill="#44403C" font-size="12">Spec ไม่ชัด งานชะงัก</text>
+              </g>
+
+              <!-- PAIN 3: BE -> DB -->
+              <g data-svg-step="3">
+                <path d="M 256 448 L 560 448" stroke="#B91C1C" stroke-width="2.6" class="ink-flow-fast" marker-end="url(#arr-red)" />
+                <rect x="294" y="420" width="232" height="56" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8" />
+                <text x="410" y="444" text-anchor="middle" fill="#991B1B" font-size="13.5" font-weight="700">[03] แก้ DB พังทั้งระบบ</text>
+                <text x="410" y="464" text-anchor="middle" fill="#44403C" font-size="12">Schema Dev ≠ Prod</text>
+              </g>
+
+              <!-- PAIN 4: Infra Deploy Bottleneck -->
+              <g data-svg-step="4">
+                <path d="M 677 130 L 677 396" stroke="#B45309" stroke-width="2.6" class="ink-flow-slow" marker-end="url(#arr-ochre)" />
+                <rect x="576" y="236" width="202" height="56" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.8" />
+                <text x="677" y="260" text-anchor="middle" fill="#92400E" font-size="13.5" font-weight="700">[04] Deploy ช้ามาก</text>
+                <text x="677" y="280" text-anchor="middle" fill="#44403C" font-size="12">Infra แบกงานมือคนเดียว</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Right: Tactile Pinned Sticky Notes (5 cols) -->
+          <div class="col-span-5 flex flex-col justify-between py-1 gap-4">
+            <div data-step="1" class="sticky-note p-4 pt-5">
+              <div class="flex items-center justify-between mb-1">
+                <h3 class="text-base font-bold text-ink">01. Merge Conflict ระหว่าง BE1 &amp; BE2</h3>
+                <span class="font-mono text-[11px] font-bold text-redpen">BE × BE</span>
+              </div>
+              <p class="text-sm text-stone-700 leading-snug">แตก Branch นานเกินไป พอแก้บรีฟด่วนมักทับไฟล์เดียวกัน เสียเวลาแกะ Conflict ซ้ำๆ</p>
+            </div>
+
+            <div data-step="2" class="sticky-note p-4 pt-5">
+              <div class="flex items-center justify-between mb-1">
+                <h3 class="text-base font-bold text-ink">02. FE ต้องรอ API จาก BE (คอขวด)</h3>
+                <span class="font-mono text-[11px] font-bold text-fe">BE → FE</span>
+              </div>
+              <p class="text-sm text-stone-700 leading-snug">ไม่มี API Spec กลาง ทำให้ FE เริ่มเชื่อมหน้าจอไม่ได้จนกว่า BE จะเขียนเสร็จ</p>
+            </div>
+
+            <div data-step="3" class="sticky-note p-4 pt-5">
+              <div class="flex items-center justify-between mb-1">
+                <h3 class="text-base font-bold text-ink">03. แก้ Database แล้วระบบพัง</h3>
+                <span class="font-mono text-[11px] font-bold text-redpen">SCHEMA DRIFT</span>
+              </div>
+              <p class="text-sm text-stone-700 leading-snug">แก้คอลัมน์มือเมื่อ Requirement เปลี่ยน ไม่มี Migration Version โค้ดเก่ากับ DB ใหม่ตีกัน</p>
+            </div>
+
+            <div data-step="4" class="sticky-note p-4 pt-5">
+              <div class="flex items-center justify-between mb-1">
+                <h3 class="text-base font-bold text-ink">04. Deploy ช้าไม่ทันรอบแก้บรีฟ</h3>
+                <span class="font-mono text-[11px] font-bold text-ochre">OPS BOTTLENECK</span>
+              </div>
+              <p class="text-sm text-stone-700 leading-snug">Infra มี 1 คน ถ้ายัง Build และ Deploy ด้วยมือ จะกลายเป็นคอขวดและเสี่ยง Error สูง</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 05: COMPARE 3 WORKFLOWS — O'REILLY TRACKS + PRINT TABLE      -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="5" data-steps="4" data-title="เปรียบเทียบ 3 Git Workflows">
+        <div class="mb-4 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-fe font-semibold mb-1">PART 04 — WORKFLOW OPTIONS</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">เปรียบเทียบ 3 Git Workflows ยอดนิยมสำหรับทีมขนาดเล็ก–กลาง</h2>
+        </div>
+
+        <!-- 3 Technical Railroad Branch Diagrams -->
+        <div class="grid grid-cols-3 gap-6 mb-5" style="height: 265px;">
+          <!-- Option 1 -->
+          <div data-step="1" class="paper-card-soft p-4 flex flex-col border-t-4 border-t-be">
+            <div class="flex items-baseline justify-between mb-1">
+              <h3 class="text-lg font-bold text-ink">1. GitHub Flow</h3>
+              <span class="font-mono text-[11px] text-be font-bold">FAST &amp; SIMPLE</span>
+            </div>
+            <p class="text-xs text-stone-600 mb-2">กิ่ง <code class="font-mono text-ink bg-stone-100 px-1">main</code> เดียว แตก <code class="font-mono text-ink bg-stone-100 px-1">feat/*</code> สั้นๆ → PR → Merge → Deploy</p>
+            <svg viewBox="0 0 420 155" class="w-full flex-1">
+              <line x1="20" y1="46" x2="400" y2="46" stroke="#1D4ED8" stroke-width="3" />
+              <text x="24" y="28" fill="#1D4ED8" font-size="11.5" font-weight="700" class="svg-mono">main (always deployable)</text>
+              <path d="M 88 46 C 108 46, 114 108, 138 108 L 252 108 C 276 108, 282 46, 302 46" fill="none" stroke="#6D28D9" stroke-width="2.5" class="ink-flow" />
+              <text x="195" y="136" text-anchor="middle" fill="#6D28D9" font-size="11.5" class="svg-mono">feat/* (1–2 วัน) + PR</text>
+              <circle cx="48" cy="46" r="6" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="2.5" />
+              <circle cx="88" cy="46" r="6" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="2.5" />
+              <circle cx="155" cy="108" r="5.5" fill="#FFFDF8" stroke="#6D28D9" stroke-width="2.5" />
+              <circle cx="236" cy="108" r="5.5" fill="#FFFDF8" stroke="#6D28D9" stroke-width="2.5" />
+              <circle cx="302" cy="46" r="7" fill="#047857" stroke="#FFFDF8" stroke-width="2" />
+              <circle cx="366" cy="46" r="6" fill="#047857" />
+              <text x="366" y="28" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">Deploy</text>
+            </svg>
+          </div>
+
+          <!-- Option 2 -->
+          <div data-step="2" class="paper-card-soft p-4 flex flex-col border-t-4 border-t-fe">
+            <div class="flex items-baseline justify-between mb-1">
+              <h3 class="text-lg font-bold text-ink">2. Trunk-Based (TBD)</h3>
+              <span class="font-mono text-[11px] text-fe font-bold">ULTRA-AGILE</span>
+            </div>
+            <p class="text-xs text-stone-600 mb-2">รวมโค้ดเข้า <code class="font-mono text-ink bg-stone-100 px-1">main</code> ทุกวัน (&lt;24 ชม.) ใช้ <strong>Feature Flags</strong> ซ่อนงาน</p>
+            <svg viewBox="0 0 420 155" class="w-full flex-1">
+              <line x1="20" y1="60" x2="400" y2="60" stroke="#6D28D9" stroke-width="3" />
+              <text x="24" y="38" fill="#6D28D9" font-size="11.5" font-weight="700" class="svg-mono">trunk / main (commit ถี่มาก)</text>
+              <path d="M 80 60 Q 110 100 140 60" fill="none" stroke="#1D4ED8" stroke-width="2.2" class="ink-flow-fast" />
+              <path d="M 180 60 Q 210 100 240 60" fill="none" stroke="#1D4ED8" stroke-width="2.2" class="ink-flow-fast" />
+              <path d="M 275 60 Q 305 100 335 60" fill="none" stroke="#047857" stroke-width="2.2" class="ink-flow-fast" />
+              <circle cx="52" cy="60" r="5.5" fill="#FFFDF8" stroke="#6D28D9" stroke-width="2.5" />
+              <circle cx="140" cy="60" r="6" fill="#1D4ED8" />
+              <circle cx="240" cy="60" r="6" fill="#1D4ED8" />
+              <circle cx="335" cy="60" r="7" fill="#047857" />
+              <rect x="108" y="114" width="204" height="28" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.3" />
+              <text x="210" y="133" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700" class="svg-mono">FEATURE FLAGS (ON / OFF)</text>
+            </svg>
+          </div>
+
+          <!-- Option 3 -->
+          <div data-step="3" class="paper-card-soft p-4 flex flex-col border-t-4 border-t-ochre">
+            <div class="flex items-baseline justify-between mb-1">
+              <h3 class="text-lg font-bold text-ink">3. Simplified GitFlow</h3>
+              <span class="font-mono text-[11px] text-ochre font-bold">STRUCTURED</span>
+            </div>
+            <p class="text-xs text-stone-600 mb-2">แยก <code class="font-mono text-ink bg-stone-100 px-1">main</code> (Prod) กับ <code class="font-mono text-ink bg-stone-100 px-1">develop</code> (Staging) ชัดเจน</p>
+            <svg viewBox="0 0 420 155" class="w-full flex-1">
+              <line x1="20" y1="34" x2="400" y2="34" stroke="#047857" stroke-width="3" />
+              <text x="24" y="21" fill="#047857" font-size="11" font-weight="700" class="svg-mono">main (prod)</text>
+              <line x1="20" y1="84" x2="400" y2="84" stroke="#B45309" stroke-width="3" />
+              <text x="24" y="72" fill="#B45309" font-size="11" font-weight="700" class="svg-mono">develop (staging)</text>
+              <path d="M 92 84 C 108 84, 114 130, 134 130 L 210 130 C 230 130, 236 84, 252 84" fill="none" stroke="#78716C" stroke-width="2.2" class="ink-flow-slow" />
+              <text x="172" y="148" text-anchor="middle" fill="#57534E" font-size="11" class="svg-mono">feature/*</text>
+              <path d="M 288 84 C 306 84, 312 34, 330 34" fill="none" stroke="#B91C1C" stroke-width="2.2" stroke-dasharray="4 3" />
+              <circle cx="92" cy="84" r="5.5" fill="#FFFDF8" stroke="#B45309" stroke-width="2.2" />
+              <circle cx="252" cy="84" r="5.5" fill="#FFFDF8" stroke="#B45309" stroke-width="2.2" />
+              <circle cx="330" cy="34" r="6.5" fill="#047857" />
+              <text x="358" y="64" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="600">Sync หลายต่อ</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Crisp Print-Publication Comparison Table (Horizontal Rules Only — Book Style!) -->
+        <div data-step="4" class="bg-[#FFFDF8] border-t-2 border-b-2 border-ink flex-1 flex flex-col justify-center">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-ink text-xs font-mono uppercase tracking-wider text-stone-600 bg-[#F3EEE4]">
+                <th class="py-3 px-5">เกณฑ์การประเมิน</th>
+                <th class="py-3 px-5 text-be">1. GitHub Flow</th>
+                <th class="py-3 px-5 text-fe">2. Trunk-Based (TBD)</th>
+                <th class="py-3 px-5 text-ochre">3. Simplified GitFlow</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-300 text-[15px]">
+              <tr>
+                <td class="py-3.5 px-5 font-bold text-ink">ความซับซ้อน (ทีม 4 คน)</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-infra">ต่ำมาก</span> — กิ่งหลักเดียว ดูแลง่าย</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-ochre">ปานกลาง</span> — ต้องคุม Flags &amp; Test แน่น</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-redpen">สูง</span> — ต้อง Sync หลายกิ่ง เสี่ยงชนง่าย</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-5 font-bold text-ink">รับมือ Requirement เปลี่ยนบ่อย</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-be">สูงมาก</span> — ปรับแผนและปล่อยงานไว</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-infra">สูงที่สุด</span> — เปลี่ยนทิศทางได้รายวัน</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-ochre">ปานกลาง</span> — งานมักค้างรอ Merge บน develop</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-5 font-bold text-ink">ความเสี่ยงขึ้น Production</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-infra">ต่ำ</span> (เมื่อเพิ่ม Staging + Auto Test)</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-redpen">กลาง–สูง</span> (ถ้า Test Coverage ยังไม่ครบ)</td>
+                <td class="py-3.5 px-5"><span class="font-bold text-infra">ต่ำ</span> (มี Staging กั้นชัดเจน)</td>
+              </tr>
+              <tr class="bg-[#FEF9E2]/80">
+                <td class="py-3.5 px-5 font-bold text-ink">สรุปสำหรับทีมเรา</td>
+                <td class="py-3.5 px-5 font-bold text-infra">เลือกเป็นแกนหลัก + เพิ่ม Staging</td>
+                <td class="py-3.5 px-5 text-stone-700">หยิบเทคนิค Feature Flags มาเสริม</td>
+                <td class="py-3.5 px-5 text-stone-500">หนักเกินจำเป็นสำหรับทีม 4 คน</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 06: THE VERDICT — DECISION MEMO & RUBBER STAMP               -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="6" data-steps="3" data-title="ฟันธง! Workflow ที่ดีที่สุด">
+        <div class="mb-5 border-b border-stone-300 pb-3 flex items-end justify-between pr-56">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-widest text-infra font-semibold mb-1">PART 05 — ARCHITECTURE DECISION</div>
+            <h2 class="text-[36px] font-bold text-ink leading-tight">
+              ฟันธงเลือก: <span class="highlighter-green">GitHub Flow + Staging &amp; Feature Flags</span>
+            </h2>
+          </div>
+          <!-- Authentic Rubber Stamp -->
+          <div data-step="1" class="rubber-stamp px-4 py-1.5 font-mono text-xs font-bold uppercase rounded-sm shrink-0">
+            RECOMMENDED CHOICE
+          </div>
+        </div>
+
+        <!-- Horizontal Promotion Blueprint SVG -->
+        <div class="paper-sheet p-4 mb-6 bg-[#FFFDF8]" style="height: 360px;">
+          <svg viewBox="0 0 1440 325" class="w-full h-full">
+            <!-- Left Rail Labels -->
+            <text x="24" y="70" fill="#6D28D9" font-size="12" font-weight="700" class="svg-mono">FEATURE BRANCHES</text>
+            <text x="24" y="176" fill="#1D4ED8" font-size="12" font-weight="700" class="svg-mono">MAIN (SINGLE TRUTH)</text>
+            <text x="24" y="278" fill="#047857" font-size="12" font-weight="700" class="svg-mono">ENVIRONMENTS</text>
+
+            <!-- Horizontal Baseline Track -->
+            <line x1="200" y1="172" x2="1410" y2="172" stroke="#CBD5E1" stroke-width="5" />
+            <line x1="200" y1="172" x2="1410" y2="172" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="4 4" />
+
+            <!-- STEP 1: Short-lived Feature -> PR + CI Gate -->
+            <g data-svg-step="1">
+              <path id="s6-b" d="M 235 172 C 266 172, 276 68, 315 68 L 548 68 C 588 68, 598 172, 636 172" fill="none" stroke="#6D28D9" stroke-width="2.6" class="ink-flow" />
+              <circle r="6" fill="#6D28D9" stroke="#FFFDF8" stroke-width="2">
+                <animateMotion dur="3.4s" repeatCount="indefinite">
+                  <mpath href="#s6-b" />
+                </animateMotion>
+              </circle>
+
+              <rect x="308" y="34" width="234" height="68" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="425" y="63" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700">feat/* (อายุสั้น 1–2 วัน)</text>
+              <text x="425" y="86" text-anchor="middle" fill="#6D28D9" font-size="12">งานยังไม่เสร็จครอบด้วย Feature Flag</text>
+
+              <rect x="610" y="128" width="204" height="88" rx="3" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+              <text x="712" y="156" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="700" class="svg-mono">PR + CI GATE</text>
+              <text x="712" y="180" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700">Peer Review + Auto Test</text>
+              <text x="712" y="202" text-anchor="middle" fill="#44403C" font-size="12">Lint • Build • Unit Test</text>
+            </g>
+
+            <!-- STEP 2: Auto Staging -> 1-Click Production -->
+            <g data-svg-step="2">
+              <path id="s6-s" d="M 814 172 L 908 172 L 908 242" fill="none" stroke="#1D4ED8" stroke-width="2.5" class="ink-flow" marker-end="url(#arr-be)" />
+              <circle r="5.5" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="1.8">
+                <animateMotion dur="2.2s" repeatCount="indefinite">
+                  <mpath href="#s6-s" />
+                </animateMotion>
+              </circle>
+
+              <rect x="800" y="248" width="224" height="66" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="2" />
+              <text x="912" y="276" text-anchor="middle" fill="#1D4ED8" font-size="15.5" font-weight="700">Staging (Auto Deploy)</text>
+              <text x="912" y="298" text-anchor="middle" fill="#44403C" font-size="12">Merge ลง main ขึ้นทันที</text>
+
+              <path id="s6-p" d="M 1024 281 L 1202 281" fill="none" stroke="#047857" stroke-width="2.6" class="ink-flow" marker-end="url(#arr-infra)" />
+              <circle r="5.5" fill="#047857" stroke="#FFFDF8" stroke-width="1.8">
+                <animateMotion dur="2.1s" repeatCount="indefinite">
+                  <mpath href="#s6-p" />
+                </animateMotion>
+              </circle>
+
+              <!-- QA Approval Note -->
+              <rect x="1054" y="220" width="122" height="44" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.5" />
+              <text x="1115" y="239" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700">QA / Lead OK</text>
+              <text x="1115" y="255" text-anchor="middle" fill="#78350F" font-size="11">1-Click Promote</text>
+
+              <!-- Production Box -->
+              <rect x="1208" y="242" width="210" height="76" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="2.5" />
+              <text x="1313" y="274" text-anchor="middle" fill="#065F46" font-size="17" font-weight="700">Production LIVE</text>
+              <text x="1313" y="298" text-anchor="middle" fill="#44403C" font-size="12">Docker Image เดิม + Tag</text>
+            </g>
+
+            <!-- STEP 3: Safety Net Annotation -->
+            <g data-svg-step="3">
+              <rect x="962" y="34" width="456" height="74" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.6" />
+              <text x="1190" y="63" text-anchor="middle" fill="#92400E" font-size="14.5" font-weight="700">เกราะป้องกัน: Feature Flags + Instant Rollback</text>
+              <text x="1190" y="88" text-anchor="middle" fill="#44403C" font-size="13">บรีฟเปลี่ยนกะทันหัน? ปิด Flag ได้ทันที • เจอบั๊ก? ย้อน Image Tag กลับใน 30 วิ</text>
+              <line x1="1313" y1="108" x2="1313" y2="236" stroke="#B45309" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#arr-ochre)" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- 3 Editorial Decision Pillars (Ruled, Clean, Authoritative) -->
+        <div class="grid grid-cols-3 gap-0 flex-1 pt-2">
+          <div data-step="1" class="pr-8 border-r border-stone-300">
+            <div class="font-mono text-xs font-bold text-be mb-1">REASON 01</div>
+            <h3 class="text-lg font-bold text-ink mb-1.5">ไม่เพิ่มภาระบริหาร Branch</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              ตัดกิ่ง <code class="font-mono text-sm bg-stone-200/70 px-1">develop</code> ออก เหลือ <code class="font-mono text-sm bg-stone-200/70 px-1">main</code> กิ่งเดียว ลดโอกาส Merge Conflict ของ BE 2 คน และ Infra ดูแล Pipeline เดียวจบ
+            </p>
+          </div>
+
+          <div data-step="2" class="px-8 border-r border-stone-300">
+            <div class="font-mono text-xs font-bold text-infra mb-1">REASON 02</div>
+            <h3 class="text-lg font-bold text-ink mb-1.5">มี Staging กันชนก่อนขึ้นจริง</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              ทุก Merge ลง <code class="font-mono text-sm bg-stone-200/70 px-1">main</code> จะขึ้น Staging ให้ FE เชื่อม API จริงและให้หัวหน้าทีมกดตรวจก่อนปล่อย Production
+            </p>
+          </div>
+
+          <div data-step="3" class="pl-8">
+            <div class="font-mono text-xs font-bold text-fe mb-1">REASON 03</div>
+            <h3 class="text-lg font-bold text-ink mb-1.5">คล่องตัวสุดด้วย Feature Flags</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              ฟีเจอร์ที่บรีฟยังไม่นิ่งสามารถ Merge เก็บไว้หลัง Flag ได้ ทำให้งานอื่นขึ้น Prod ต่อได้โดยไม่โดนดึงช้าทั้งขบวน
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 07: END-TO-END 4-ROLE SWIMLANE BLUEPRINT                     -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="7" data-steps="4" data-title="End-to-End Blueprint (4 Roles)">
+        <div class="mb-4 border-b border-stone-300 pb-2.5 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-be font-semibold mb-1">PART 06 — END-TO-END BLUEPRINT</div>
+          <h2 class="text-[35px] font-bold text-ink leading-tight">แผนผังการทำงานร่วมกันทั้ง 4 ตำแหน่ง (Step-by-Step Swimlane)</h2>
+        </div>
+
+        <!-- Full-Width Engineering Swimlane Spec Sheet -->
+        <div class="paper-sheet p-3.5 flex-1 flex flex-col bg-[#FFFDF8]">
+          <svg viewBox="0 0 1440 580" class="w-full h-full">
+            <!-- 4 Phase Column Headers -->
+            <g font-size="12" font-weight="700" class="svg-mono">
+              <rect x="176" y="8" width="272" height="30" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2" />
+              <text x="312" y="27" text-anchor="middle" fill="#1D4ED8">PHASE 1 : API CONTRACT FIRST</text>
+
+              <rect x="468" y="8" width="290" height="30" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.2" />
+              <text x="613" y="27" text-anchor="middle" fill="#6D28D9">PHASE 2 : PARALLEL DEV</text>
+
+              <rect x="778" y="8" width="296" height="30" fill="#FEF9E2" stroke="#B45309" stroke-width="1.2" />
+              <text x="926" y="27" text-anchor="middle" fill="#92400E">PHASE 3 : PR &amp; CI GATE</text>
+
+              <rect x="1094" y="8" width="332" height="30" fill="#ECFDF5" stroke="#047857" stroke-width="1.2" />
+              <text x="1260" y="27" text-anchor="middle" fill="#047857">PHASE 4 : STAGING → PROD</text>
+            </g>
+
+            <!-- 4 Swimlane Rows (Clean Horizontal Drafting Rules) -->
+            <!-- Lane 1: BE1 -->
+            <rect x="10" y="52" width="1420" height="118" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1" />
+            <rect x="10" y="52" width="146" height="118" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="83" y="106" text-anchor="middle" fill="#1D4ED8" font-size="18" font-weight="700">BE1</text>
+            <text x="83" y="128" text-anchor="middle" fill="#44403C" font-size="12">Backend #1</text>
+
+            <!-- Lane 2: BE2 -->
+            <rect x="10" y="182" width="1420" height="118" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1" />
+            <rect x="10" y="182" width="146" height="118" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="83" y="236" text-anchor="middle" fill="#1D4ED8" font-size="18" font-weight="700">BE2</text>
+            <text x="83" y="258" text-anchor="middle" fill="#44403C" font-size="12">Backend #2</text>
+
+            <!-- Lane 3: FE -->
+            <rect x="10" y="312" width="1420" height="118" fill="#FCF9FE" stroke="#DDD6FE" stroke-width="1" />
+            <rect x="10" y="312" width="146" height="118" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5" />
+            <text x="83" y="366" text-anchor="middle" fill="#6D28D9" font-size="18" font-weight="700">FE</text>
+            <text x="83" y="388" text-anchor="middle" fill="#44403C" font-size="12">Frontend × 1</text>
+
+            <!-- Lane 4: Infra/DB -->
+            <rect x="10" y="442" width="1420" height="124" fill="#F6FCF9" stroke="#A7F3D0" stroke-width="1" />
+            <rect x="10" y="442" width="146" height="124" fill="#ECFDF5" stroke="#047857" stroke-width="1.5" />
+            <text x="83" y="498" text-anchor="middle" fill="#047857" font-size="16" font-weight="700">Infra / DB</text>
+            <text x="83" y="520" text-anchor="middle" fill="#44403C" font-size="12">CI/CD &amp; Ops</text>
+
+            <!-- PHASE 1 (Step 1) -->
+            <g data-svg-step="1">
+              <rect x="182" y="72" width="260" height="78" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="312" y="104" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">ออกแบบ API Contract</text>
+              <text x="312" y="128" text-anchor="middle" fill="#1D4ED8" font-size="12">OpenAPI / Swagger + Schema</text>
+
+              <rect x="182" y="202" width="260" height="78" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="312" y="234" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">แบ่ง Feature Slice ชัดเจน</text>
+              <text x="312" y="258" text-anchor="middle" fill="#1D4ED8" font-size="12">BE1 โมดูล A | BE2 โมดูล B</text>
+
+              <path d="M 312 150 L 312 198 M 312 280 L 312 328" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <circle r="5" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="1.5">
+                <animateMotion dur="2.2s" repeatCount="indefinite" path="M 312 150 L 312 332" />
+              </circle>
+
+              <rect x="182" y="332" width="260" height="78" rx="3" fill="#FFFDF8" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="312" y="364" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">รับ Swagger → Gen Mock API</text>
+              <text x="312" y="388" text-anchor="middle" fill="#6D28D9" font-size="12">เริ่มเขียน UI ได้ทันที ไม่ต้องรอ</text>
+            </g>
+
+            <!-- PHASE 2 (Step 2) -->
+            <g data-svg-step="2">
+              <path d="M 442 111 L 474 111" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 442 241 L 474 241" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 442 371 L 474 371" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+
+              <rect x="480" y="72" width="266" height="78" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="613" y="104" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700" class="svg-mono">feat/be-feature-a</text>
+              <text x="613" y="128" text-anchor="middle" fill="#44403C" font-size="12">Code + Unit Test + Migration</text>
+
+              <rect x="480" y="202" width="266" height="78" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="613" y="234" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700" class="svg-mono">feat/be-feature-b</text>
+              <text x="613" y="258" text-anchor="middle" fill="#44403C" font-size="12">ทำคู่ขนาน ลดไฟล์ชนกัน</text>
+
+              <rect x="480" y="332" width="266" height="78" rx="3" fill="#FFFDF8" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="613" y="364" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700" class="svg-mono">feat/fe-ui-flow</text>
+              <text x="613" y="388" text-anchor="middle" fill="#6D28D9" font-size="12">ต่อ Mock API ทำ UI คู่ขนาน 100%</text>
+
+              <rect x="480" y="464" width="266" height="78" rx="3" fill="#FFFDF8" stroke="#047857" stroke-width="1.8" />
+              <text x="613" y="496" text-anchor="middle" fill="#047857" font-size="14.5" font-weight="700">คุม CI Templates &amp; Env</text>
+              <text x="613" y="520" text-anchor="middle" fill="#44403C" font-size="12">Secrets • Docker • Staging Ready</text>
+            </g>
+
+            <!-- PHASE 3 (Step 3) -->
+            <g data-svg-step="3">
+              <path d="M 746 111 L 784 111" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 746 241 L 784 241" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 746 371 L 784 371" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+
+              <rect x="790" y="72" width="272" height="78" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.8" />
+              <text x="926" y="104" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">เปิด PR → BE2 Review</text>
+              <text x="926" y="128" text-anchor="middle" fill="#92400E" font-size="12">CI: Lint + Unit Test + Dry-Run</text>
+
+              <rect x="790" y="202" width="272" height="78" rx="3" fill="#FEF9E2" stroke="#B45309" stroke-width="1.8" />
+              <text x="926" y="234" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">เปิด PR → BE1 Review</text>
+              <text x="926" y="258" text-anchor="middle" fill="#92400E" font-size="12">Cross-Review จับบั๊กก่อน Merge</text>
+
+              <path d="M 926 150 L 926 198" stroke="#B45309" stroke-width="2" marker-start="url(#arr-ochre)" marker-end="url(#arr-ochre)" />
+
+              <rect x="790" y="332" width="272" height="78" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="926" y="364" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">เปิด PR → Auto Build</text>
+              <text x="926" y="388" text-anchor="middle" fill="#6D28D9" font-size="12">ESLint + TypeCheck + Preview</text>
+
+              <rect x="790" y="464" width="272" height="78" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="2" />
+              <text x="926" y="496" text-anchor="middle" fill="#065F46" font-size="14.5" font-weight="700">CI Pipeline Auto-Gate</text>
+              <text x="926" y="520" text-anchor="middle" fill="#44403C" font-size="12">ตรวจ Migration + Security Scan</text>
+
+              <path d="M 926 410 L 926 460" stroke="#047857" stroke-width="2" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+            </g>
+
+            <!-- PHASE 4 (Step 4) -->
+            <g data-svg-step="4">
+              <path d="M 1062 111 L 1084 111 L 1084 503 L 1106 503" fill="none" stroke="#1D4ED8" stroke-width="1.8" class="ink-flow" />
+              <path d="M 1062 241 L 1084 241" fill="none" stroke="#1D4ED8" stroke-width="1.8" class="ink-flow" />
+              <path d="M 1062 371 L 1106 371" fill="none" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+              <path d="M 1062 503 L 1106 503" fill="none" stroke="#047857" stroke-width="2.4" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+
+              <circle r="5.5" fill="#047857" stroke="#FFFDF8" stroke-width="1.8">
+                <animateMotion dur="2.6s" repeatCount="indefinite" path="M 1062 503 L 1264 503 L 1264 218" />
+              </circle>
+
+              <rect x="1112" y="460" width="302" height="86" rx="3" fill="#FFFDF8" stroke="#047857" stroke-width="2" />
+              <text x="1263" y="492" text-anchor="middle" fill="#047857" font-size="15.5" font-weight="700">Auto Staging + DB Migrate</text>
+              <text x="1263" y="514" text-anchor="middle" fill="#44403C" font-size="12">Build Docker Image เดียว</text>
+              <text x="1263" y="534" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="700" class="svg-mono">Rollback Ready (&lt; 60s)</text>
+
+              <rect x="1112" y="332" width="302" height="78" rx="3" fill="#FFFDF8" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="1263" y="364" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">FE ต่อ Staging API จริง</text>
+              <text x="1263" y="388" text-anchor="middle" fill="#6D28D9" font-size="12">Smoke Test ก่อนกด Approve</text>
+
+              <path d="M 1263 460 L 1263 414" stroke="#047857" stroke-width="2.2" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+              <path d="M 1263 332 L 1263 220" stroke="#047857" stroke-width="2.5" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+
+              <rect x="1112" y="88" width="302" height="126" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="2.6" />
+              <rect x="1118" y="94" width="290" height="114" rx="2" fill="none" stroke="#047857" stroke-width="0.9" stroke-dasharray="3 2" />
+              <text x="1263" y="122" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">1-CLICK APPROVE</text>
+              <text x="1263" y="152" text-anchor="middle" fill="#1C1917" font-size="22" font-weight="700">PRODUCTION LIVE</text>
+              <text x="1263" y="178" text-anchor="middle" fill="#065F46" font-size="13">Zero-Downtime + Monitoring</text>
+              <text x="1263" y="198" text-anchor="middle" fill="#78716C" font-size="11" class="svg-mono">Alert → Slack / Discord</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 08: DEEP DIVE BE (2) & FE (1) — CONTRACT BRIDGE SPEC         -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="8" data-steps="3" data-title="Deep Dive: BE (2) & FE (1)">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-be font-semibold mb-1">PART 07 — APPLICATION TEAM WORKFLOW</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">เจาะลึกการทำงานคู่ขนาน: Backend (2 คน) &amp; Frontend (1 คน)</h2>
+        </div>
+
+        <!-- Contract Bridge Diagram -->
+        <div class="paper-sheet p-4 mb-6 bg-[#FFFDF8]" style="height: 365px;">
+          <svg viewBox="0 0 1440 330" class="w-full h-full">
+            <!-- Left Zone: BE -->
+            <rect x="18" y="16" width="548" height="298" rx="3" fill="#F8FAFC" stroke="#1D4ED8" stroke-width="1.6" />
+            <rect x="18" y="16" width="548" height="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4" />
+            <text x="36" y="38" fill="#1D4ED8" font-size="13" font-weight="700" class="svg-mono">BACKEND TEAM (BE1 + BE2)</text>
+
+            <!-- Right Zone: FE -->
+            <rect x="874" y="16" width="548" height="298" rx="3" fill="#FCF9FE" stroke="#6D28D9" stroke-width="1.6" />
+            <rect x="874" y="16" width="548" height="34" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.4" />
+            <text x="892" y="38" fill="#6D28D9" font-size="13" font-weight="700" class="svg-mono">FRONTEND TEAM (FE × 1)</text>
+
+            <!-- STEP 1: Center Contract Spec Document -->
+            <g data-svg-step="1">
+              <!-- Folded Document Sheet -->
+              <path d="M 608 58 L 798 58 L 832 92 L 832 272 L 608 272 Z" fill="#FEF9E2" stroke="#1C1917" stroke-width="2" />
+              <path d="M 798 58 L 798 92 L 832 92" fill="#EFE4B8" stroke="#1C1917" stroke-width="1.5" />
+              <text x="720" y="96" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" class="svg-mono">SHARED SPEC</text>
+              <text x="720" y="132" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">OpenAPI /</text>
+              <text x="720" y="158" text-anchor="middle" fill="#1C1917" font-size="20" font-weight="700">Swagger</text>
+              <line x1="636" y1="176" x2="804" y2="176" stroke="#D4C38A" stroke-width="1.2" />
+              <text x="720" y="202" text-anchor="middle" fill="#44403C" font-size="12.5">ตกลง JSON Schema ก่อน</text>
+              <text x="720" y="226" text-anchor="middle" fill="#047857" font-size="12.5" font-weight="700">→ Auto-Gen Mock API</text>
+              <text x="720" y="252" text-anchor="middle" fill="#78716C" font-size="11" class="svg-mono">contract.yaml in Git</text>
+
+              <!-- Bridge Arrows -->
+              <path d="M 548 165 L 602 165" stroke="#1D4ED8" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 832 165 L 892 165" stroke="#6D28D9" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-fe)" />
+              <circle r="5.5" fill="#1C1917" stroke="#FFFDF8" stroke-width="1.5">
+                <animateMotion dur="2.8s" repeatCount="indefinite" path="M 548 165 L 892 165" />
+              </circle>
+            </g>
+
+            <!-- STEP 2: BE1 & BE2 Slice + Cross Review -->
+            <g data-svg-step="2">
+              <rect x="38" y="76" width="224" height="88" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="150" y="106" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700" class="svg-mono">BE1: feat/orders</text>
+              <text x="150" y="130" text-anchor="middle" fill="#44403C" font-size="12.5">เขียน API + Unit Test</text>
+              <text x="150" y="150" text-anchor="middle" fill="#1D4ED8" font-size="11" class="svg-mono">Branch สั้น 1–2 วัน</text>
+
+              <rect x="38" y="196" width="224" height="88" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="150" y="226" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700" class="svg-mono">BE2: feat/payment</text>
+              <text x="150" y="250" text-anchor="middle" fill="#44403C" font-size="12.5">แยกโมดูล ลด Conflict</text>
+              <text x="150" y="270" text-anchor="middle" fill="#1D4ED8" font-size="11" class="svg-mono">Branch สั้น 1–2 วัน</text>
+
+              <rect x="316" y="114" width="228" height="128" rx="3" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="316" y="114" width="228" height="28" fill="#FEF9E2" stroke="#1C1917" stroke-width="1.4" />
+              <text x="430" y="132" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700" class="svg-mono">CROSS PEER REVIEW</text>
+              <text x="430" y="168" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">BE1 ⇄ BE2 รีวิวกัน</text>
+              <text x="430" y="194" text-anchor="middle" fill="#1D4ED8" font-size="12.5">+ CI Auto Unit / API Test</text>
+              <text x="430" y="224" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">Bus Factor = 2 (แทนกันได้)</text>
+
+              <path d="M 262 120 L 310 156" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+              <path d="M 262 240 L 310 200" stroke="#1D4ED8" stroke-width="2" class="ink-flow" marker-end="url(#arr-be)" />
+            </g>
+
+            <!-- STEP 3: FE Mock -> Staging -> Auto CI -->
+            <g data-svg-step="3">
+              <rect x="898" y="76" width="230" height="88" rx="3" fill="#FFFDF8" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="1013" y="106" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700">1. สร้าง UI ด้วย Mock</text>
+              <text x="1013" y="130" text-anchor="middle" fill="#6D28D9" font-size="12.5">MSW / Prism Mock Server</text>
+              <text x="1013" y="150" text-anchor="middle" fill="#78716C" font-size="11">ไม่ต้องรอ BE เขียนเสร็จ</text>
+
+              <rect x="898" y="196" width="230" height="88" rx="3" fill="#FFFDF8" stroke="#047857" stroke-width="1.8" />
+              <text x="1013" y="226" text-anchor="middle" fill="#1C1917" font-size="15" font-weight="700">2. สลับต่อ Staging API</text>
+              <text x="1013" y="250" text-anchor="middle" fill="#047857" font-size="12.5">เปลี่ยนแค่ .env API_URL</text>
+              <text x="1013" y="270" text-anchor="middle" fill="#78716C" font-size="11">Integration Test ทันที</text>
+
+              <path d="M 1013 164 L 1013 192" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+
+              <rect x="1178" y="114" width="224" height="128" rx="3" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="1178" y="114" width="224" height="28" fill="#F5F3FF" stroke="#1C1917" stroke-width="1.4" />
+              <text x="1290" y="132" text-anchor="middle" fill="#6D28D9" font-size="11.5" font-weight="700" class="svg-mono">FE PR &amp; AUTO CI</text>
+              <text x="1290" y="168" text-anchor="middle" fill="#1C1917" font-size="14.5" font-weight="700">ESLint + TypeCheck</text>
+              <text x="1290" y="194" text-anchor="middle" fill="#6D28D9" font-size="12.5">Production Build Check</text>
+              <text x="1290" y="224" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">Auto Preview URL</text>
+
+              <path d="M 1128 120 L 1172 156" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+              <path d="M 1128 240 L 1172 200" stroke="#047857" stroke-width="2" class="ink-flow" marker-end="url(#arr-infra)" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- 3 Unboxed Ruled Notes -->
+        <div class="grid grid-cols-3 gap-0 flex-1 pt-2">
+          <div data-step="1" class="pr-8 border-r border-stone-300">
+            <h3 class="text-base font-bold text-ochre mb-1.5">01. API Contract-First (Swagger)</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              ใช้เวลาตกลง Request/Response JSON ก่อนลงโค้ดแค่ 15 นาที ช่วยลดการรื้อหน้าบ้าน–หลังบ้านเมื่อบรีฟเปลี่ยน
+            </p>
+          </div>
+          <div data-step="2" class="px-8 border-r border-stone-300">
+            <h3 class="text-base font-bold text-be mb-1.5">02. BE1 ⇄ BE2 Peer Review</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              แบ่งงานเป็นโมดูลย่อย + บังคับ 1 Review ก่อน Merge ทำให้ทั้งคู่เข้าใจโค้ดทั้งหมด ไม่มีใครเป็นจุดเสี่ยงคนเดียว
+            </p>
+          </div>
+          <div data-step="3" class="pl-8">
+            <h3 class="text-base font-bold text-fe mb-1.5">03. FE ทำงานคู่ขนานด้วย Mock</h3>
+            <p class="text-[15px] text-stone-700 leading-relaxed">
+              FE ปั้นหน้าจอจบได้ด้วย Mock API แล้วค่อยสลับเชื่อม Staging จริง โดยมี CI ตรวจ Lint &amp; Build ทุก PR
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 09: DEEP DIVE INFRA / DB — RUNBOOK WITH DB CYLINDER          -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="9" data-steps="4" data-title="Deep Dive: Infra / DB / Rollback">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-infra font-semibold mb-1">PART 08 — INFRASTRUCTURE &amp; DATABASE RUNBOOK</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">เจาะลึก Infra / DB / Server (1 คน): Automation &amp; Safety Net</h2>
+        </div>
+
+        <!-- Infrastructure Runbook Diagram -->
+        <div class="paper-sheet p-4 mb-5 bg-[#FFFDF8]" style="height: 365px;">
+          <svg viewBox="0 0 1440 330" class="w-full h-full">
+            <!-- STEP 1: Build Once -->
+            <g data-svg-step="1">
+              <rect x="24" y="52" width="260" height="146" rx="3" fill="#FFFDF8" stroke="#1C1917" stroke-width="2" />
+              <rect x="24" y="52" width="260" height="30" fill="#EFF6FF" stroke="#1C1917" stroke-width="1.5" />
+              <text x="38" y="71" fill="#1D4ED8" font-size="11.5" font-weight="700" class="svg-mono">01 / BUILD ONCE</text>
+              <text x="154" y="116" text-anchor="middle" fill="#1C1917" font-size="18" font-weight="700">GitHub Actions</text>
+              <text x="154" y="140" text-anchor="middle" fill="#44403C" font-size="14">+ Docker Registry</text>
+              <rect x="52" y="156" width="204" height="28" rx="2" fill="#F3EEE4" stroke="#78716C" stroke-width="1" />
+              <text x="154" y="174" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="700" class="svg-mono">app:v1.4.2 (immutable)</text>
+            </g>
+
+            <!-- STEP 2: Staging -> Production -->
+            <g data-svg-step="2">
+              <path d="M 284 125 L 364 125" stroke="#1D4ED8" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-be)" />
+              <circle r="5.5" fill="#1D4ED8" stroke="#FFFDF8" stroke-width="1.8">
+                <animateMotion dur="2.8s" repeatCount="indefinite" path="M 284 125 L 688 125" />
+              </circle>
+
+              <!-- Staging -->
+              <rect x="370" y="52" width="232" height="146" rx="3" fill="#FFFDF8" stroke="#047857" stroke-width="2" />
+              <rect x="370" y="52" width="232" height="30" fill="#ECFDF5" stroke="#047857" stroke-width="1.5" />
+              <text x="384" y="71" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">02 / STAGING ENV</text>
+              <text x="486" y="116" text-anchor="middle" fill="#1C1917" font-size="17.5" font-weight="700">Mirror Production</text>
+              <text x="486" y="142" text-anchor="middle" fill="#44403C" font-size="13">แยก DB &amp; Secrets ชัดเจน</text>
+              <text x="486" y="172" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">Auto-Deploy on main</text>
+
+              <!-- Promote Arrow -->
+              <path d="M 602 125 L 686 125" stroke="#047857" stroke-width="2.6" class="ink-flow-fast" marker-end="url(#arr-infra)" />
+              <text x="644" y="112" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" class="svg-mono">Promote</text>
+
+              <!-- Production -->
+              <rect x="692" y="52" width="256" height="146" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="2.5" />
+              <rect x="698" y="58" width="244" height="134" rx="2" fill="none" stroke="#047857" stroke-width="0.9" stroke-dasharray="3 2" />
+              <text x="820" y="80" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">03 / PRODUCTION LIVE</text>
+              <text x="820" y="116" text-anchor="middle" fill="#1C1917" font-size="18.5" font-weight="700">Live Cluster / VPS</text>
+              <text x="820" y="142" text-anchor="middle" fill="#065F46" font-size="13">ใช้ Image เดิมจาก Staging 100%</text>
+              <text x="820" y="172" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700" class="svg-mono">Zero-Downtime Switch</text>
+            </g>
+
+            <!-- STEP 3: Database Cylinder + Safe Migration -->
+            <g data-svg-step="3">
+              <!-- Drawn DB Cylinder Icon on left of Migration Bar -->
+              <rect x="370" y="232" width="578" height="82" rx="3" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8" />
+              <!-- Mini Cylinder Sketch -->
+              <ellipse cx="412" cy="256" rx="20" ry="7" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.6" />
+              <path d="M 392 256 L 392 292 A 20 7 0 0 0 432 292 L 432 256" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.6" />
+              <ellipse cx="412" cy="256" rx="20" ry="7" fill="#DDD6FE" stroke="#6D28D9" stroke-width="1.6" />
+
+              <text x="452" y="262" fill="#4C1D95" font-size="15.5" font-weight="700">Safe DB Migration อัตโนมัติ (Prisma / Flyway / Goose)</text>
+              <text x="452" y="288" fill="#44403C" font-size="13">
+                เก็บ SQL Version ใน Git + ใช้หลัก Expand &amp; Contract (เพิ่มคอลัมน์ใหม่ก่อน ห้าม Drop ของเก่าทันที)
+              </text>
+              <path d="M 486 232 L 486 202" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+              <path d="M 820 232 L 820 202" stroke="#6D28D9" stroke-width="2" class="ink-flow" marker-end="url(#arr-fe)" />
+            </g>
+
+            <!-- STEP 4: Health Probe + Red-Pen Rollback Loop -->
+            <g data-svg-step="4">
+              <path d="M 948 125 L 1044 125" stroke="#047857" stroke-width="2.4" class="ink-flow" marker-end="url(#arr-infra)" />
+
+              <rect x="1050" y="52" width="366" height="146" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2" />
+              <rect x="1050" y="52" width="366" height="30" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.5" />
+              <text x="1064" y="71" fill="#991B1B" font-size="11.5" font-weight="700" class="svg-mono">04 / HEALTH CHECK &amp; RECOVERY</text>
+              <text x="1233" y="114" text-anchor="middle" fill="#1C1917" font-size="17.5" font-weight="700">Auto Probe + Monitoring</text>
+              <text x="1233" y="139" text-anchor="middle" fill="#991B1B" font-size="13">ถ้า /health ไม่ตอบ หรือ Error Rate พุ่ง</text>
+              <rect x="1084" y="154" width="298" height="28" rx="2" fill="#FFFDF8" stroke="#B91C1C" stroke-width="1.3" />
+              <text x="1233" y="173" text-anchor="middle" fill="#B91C1C" font-size="12" font-weight="700" class="svg-mono">ROLLBACK → app:v1.4.1 (&lt; 60s)</text>
+
+              <!-- Rollback Red Ink Return Arc -->
+              <path id="s9-rb" d="M 1233 198 L 1233 282 L 994 282 L 994 166 L 954 166" fill="none" stroke="#B91C1C" stroke-width="2.4" class="ink-flow-fast" marker-end="url(#arr-red)" />
+              <circle r="5.5" fill="#B91C1C" stroke="#FFFDF8" stroke-width="1.6">
+                <animateMotion dur="2.8s" repeatCount="indefinite">
+                  <mpath href="#s9-rb" />
+                </animateMotion>
+              </circle>
+
+              <rect x="1028" y="256" width="184" height="46" rx="3" fill="#FFFDF8" stroke="#B91C1C" stroke-width="1.4" />
+              <text x="1120" y="276" text-anchor="middle" fill="#991B1B" font-size="12" font-weight="700">Alert Slack / Discord</text>
+              <text x="1120" y="294" text-anchor="middle" fill="#57534E" font-size="11">+ Pre-Deploy DB Backup</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 4 Clean Editorial Checklist Strip -->
+        <div class="grid grid-cols-4 gap-0 flex-1 pt-2 border-t border-stone-300">
+          <div data-step="1" class="pr-6 border-r border-stone-300 pt-2">
+            <div class="font-mono text-[11px] font-bold text-be mb-1">01 • PIPELINE AS CODE</div>
+            <h3 class="text-base font-bold text-ink mb-1">Build Once, Run Anywhere</h3>
+            <p class="text-[13.5px] text-stone-700 leading-snug">แพ็กเป็น Docker Image เดียว หมดปัญหาเครื่อง Dev รันได้แต่ Server พัง</p>
+          </div>
+          <div data-step="2" class="px-6 border-r border-stone-300 pt-2">
+            <div class="font-mono text-[11px] font-bold text-infra mb-1">02 • ENVIRONMENTS</div>
+            <h3 class="text-base font-bold text-ink mb-1">แยก Dev / Staging / Prod</h3>
+            <p class="text-[13.5px] text-stone-700 leading-snug">แยก Secrets และฐานข้อมูลชัดเจน Staging จำลอง Production 100%</p>
+          </div>
+          <div data-step="3" class="px-6 border-r border-stone-300 pt-2">
+            <div class="font-mono text-[11px] font-bold text-fe mb-1">03 • SAFE DB MIGRATION</div>
+            <h3 class="text-base font-bold text-ink mb-1">Expand &amp; Contract</h3>
+            <p class="text-[13.5px] text-stone-700 leading-snug">รัน Migration อัตโนมัติตาม Version ห้ามแก้ Schema ที่ทำให้โค้ดเก่าพังทันที</p>
+          </div>
+          <div data-step="4" class="pl-6 pt-2">
+            <div class="font-mono text-[11px] font-bold text-redpen mb-1">04 • INSTANT ROLLBACK</div>
+            <h3 class="text-base font-bold text-ink mb-1">ย้อนกลับใน &lt; 60 วินาที</h3>
+            <p class="text-[13.5px] text-stone-700 leading-snug">สลับ Container กลับ Tag ก่อนหน้าอัตโนมัติพร้อม Snapshot DB ก่อน Migrate</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- SLIDE 10: 3-WEEK ROADMAP & EXPECTED IMPACT                         -->
+      <!-- ================================================================== -->
+      <section class="slide" data-slide="10" data-steps="4" data-title="3-Week Roadmap & สรุปผลลัพธ์">
+        <div class="mb-5 border-b border-stone-300 pb-3 pr-56">
+          <div class="font-mono text-xs uppercase tracking-widest text-infra font-semibold mb-1">PART 09 — ACTIONABLE ROLLOUT PLAN</div>
+          <h2 class="text-[36px] font-bold text-ink leading-tight">แผนเริ่มทำจริงใน 3 สัปดาห์ (ไม่กระทบงานฟีเจอร์) &amp; ผลลัพธ์ที่คาดหวัง</h2>
+        </div>
+
+        <!-- Lined Notebook Timeline Sheet -->
+        <div class="paper-sheet p-4 mb-6 bg-[#FFFDF8] notebook-lines" style="height: 315px;">
+          <svg viewBox="0 0 1440 280" class="w-full h-full">
+            <!-- Timeline Spine -->
+            <line x1="70" y1="58" x2="1370" y2="58" stroke="#D6CEC0" stroke-width="5" />
+            <path d="M 70 58 L 1370 58" stroke="#1C1917" stroke-width="2" class="ink-flow" />
+            <circle r="6" fill="#047857" stroke="#FFFDF8" stroke-width="2">
+              <animateMotion dur="4.4s" repeatCount="indefinite" path="M 70 58 L 1370 58" />
+            </circle>
+
+            <!-- WEEK 1 (Step 1) -->
+            <g data-svg-step="1">
+              <circle cx="240" cy="58" r="20" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+              <text x="240" y="63" text-anchor="middle" fill="#1D4ED8" font-size="14" font-weight="700" class="svg-mono">W1</text>
+              <rect x="34" y="98" width="412" height="162" rx="3" fill="#FFFDF8" stroke="#1D4ED8" stroke-width="2" />
+              <rect x="34" y="98" width="412" height="30" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+              <text x="52" y="118" fill="#1D4ED8" font-size="12" font-weight="700" class="svg-mono">WEEK 1 • FOUNDATION (CI &amp; CONTRACT)</text>
+              <text x="52" y="156" fill="#1C1917" font-size="16" font-weight="700">ตั้งกติกา GitHub Flow + Auto Lint/Test</text>
+              <text x="52" y="186" fill="#44403C" font-size="13.5">• เปิด Branch Protection บน main (ต้องมี 1 Review)</text>
+              <text x="52" y="212" fill="#44403C" font-size="13.5">• ตั้ง GitHub Actions รัน Lint / Build / Test ทุก PR</text>
+              <text x="52" y="238" fill="#1D4ED8" font-size="13.5" font-weight="600">• เริ่มใช้ OpenAPI / Swagger + Mock Server</text>
+            </g>
+
+            <!-- WEEK 2 (Step 2) -->
+            <g data-svg-step="2">
+              <circle cx="720" cy="58" r="20" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2.5" />
+              <text x="720" y="63" text-anchor="middle" fill="#6D28D9" font-size="14" font-weight="700" class="svg-mono">W2</text>
+              <rect x="514" y="98" width="412" height="162" rx="3" fill="#FFFDF8" stroke="#6D28D9" stroke-width="2" />
+              <rect x="514" y="98" width="412" height="30" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5" />
+              <text x="532" y="118" fill="#6D28D9" font-size="12" font-weight="700" class="svg-mono">WEEK 2 • STAGING AUTOMATION</text>
+              <text x="532" y="156" fill="#1C1917" font-size="16" font-weight="700">Dockerize + Auto-Deploy ขึ้น Staging</text>
+              <text x="532" y="186" fill="#44403C" font-size="13.5">• สร้าง Dockerfile มาตรฐานสำหรับ FE &amp; BE</text>
+              <text x="532" y="212" fill="#44403C" font-size="13.5">• Merge ลง main → อัปเดต Staging อัตโนมัติ</text>
+              <text x="532" y="238" fill="#6D28D9" font-size="13.5" font-weight="600">• เชื่อม Auto DB Migration Pipeline บน Staging</text>
+            </g>
+
+            <!-- WEEK 3 (Step 3) -->
+            <g data-svg-step="3">
+              <circle cx="1200" cy="58" r="20" fill="#ECFDF5" stroke="#047857" stroke-width="2.5" />
+              <text x="1200" y="63" text-anchor="middle" fill="#047857" font-size="14" font-weight="700" class="svg-mono">W3</text>
+              <rect x="994" y="98" width="412" height="162" rx="3" fill="#FFFDF8" stroke="#047857" stroke-width="2.2" />
+              <rect x="994" y="98" width="412" height="30" fill="#ECFDF5" stroke="#047857" stroke-width="1.5" />
+              <text x="1012" y="118" fill="#047857" font-size="12" font-weight="700" class="svg-mono">WEEK 3 • PRODUCTION READY</text>
+              <text x="1012" y="156" fill="#1C1917" font-size="16" font-weight="700">1-Click Prod + Flags + Rollback Drill</text>
+              <text x="1012" y="186" fill="#44403C" font-size="13.5">• เปิด 1-Click Production Approval Gate</text>
+              <text x="1012" y="212" fill="#44403C" font-size="13.5">• ซ้อม Rollback จริง + ตั้ง Alert Slack/Discord</text>
+              <text x="1012" y="238" fill="#047857" font-size="13.5" font-weight="600">• เพิ่ม Feature Flags สำหรับฟีเจอร์ที่บรีฟเปลี่ยนไว</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Editorial Typographic KPI Strip + Colophon Q&A (Step 4) -->
+        <div data-step="4" class="grid grid-cols-12 border-t-2 border-b-2 border-ink bg-[#FFFDF8] flex-1 items-center">
+          <div class="col-span-3 px-6 py-4 border-r border-stone-300 h-full flex flex-col justify-center">
+            <div class="font-mono text-[11px] text-stone-500 uppercase">ความถี่ในการปล่อยงาน</div>
+            <div class="text-3xl font-bold text-be mt-1">ทุกวัน / ทันที</div>
+            <div class="text-xs text-stone-600 mt-1">ส่งมอบงานให้ตรวจได้ไวกว่าเดิม</div>
+          </div>
+
+          <div class="col-span-3 px-6 py-4 border-r border-stone-300 h-full flex flex-col justify-center">
+            <div class="font-mono text-[11px] text-stone-500 uppercase">เวลารอคอย &amp; Conflict</div>
+            <div class="text-3xl font-bold text-fe mt-1">ลดลง &gt; 70%</div>
+            <div class="text-xs text-stone-600 mt-1">FE และ BE ทำงานคู่ขนานได้จริง</div>
+          </div>
+
+          <div class="col-span-3 px-6 py-4 border-r border-stone-300 h-full flex flex-col justify-center">
+            <div class="font-mono text-[11px] text-stone-500 uppercase">เวลากู้ระบบ (MTTR)</div>
+            <div class="text-3xl font-bold text-infra mt-1">&lt; 1 นาที</div>
+            <div class="text-xs text-stone-600 mt-1">ย้อนกลับ Image เดิมได้ทันที</div>
+          </div>
+
+          <div class="col-span-3 px-6 py-4 h-full flex flex-col justify-center items-center text-center bg-[#1C1917] text-[#FFFDF8]">
+            <div class="font-mono text-[11px] uppercase tracking-widest text-stone-400 mb-1">END OF BRIEFING</div>
+            <div class="text-3xl font-bold tracking-wide">Q &amp; A</div>
+            <div class="text-xs text-stone-300 mt-1.5">พร้อมเริ่ม Week 1 สัปดาห์นี้ครับ</div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /#stage -->
+  </div><!-- /#viewport -->
+
+  <!-- ================================================================== -->
+  <!-- INDEX-CARD SPEAKER CUES DRAWER (Toggle with S or N)                -->
+  <!-- ================================================================== -->
+  <div id="speaker-drawer" class="rounded px-6 py-4">
+    <div class="flex items-center justify-between border-b border-stone-200 pb-2 mb-2.5">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2 py-0.5 bg-redpen text-white font-mono text-[10px] font-bold tracking-wider">SPEAKER CUES</span>
+        <span id="cue-slide-title" class="text-xs font-bold text-ink">Slide 01</span>
+        <span id="cue-pace" class="text-[11px] font-mono text-infra bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">~0:45</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="toggleTimer()" title="คลิกเพื่อเริ่ม/หยุดจับเวลา 10 นาที (ดับเบิลคลิกเพื่อรีเซ็ต)" ondblclick="resetTimer()"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-xs font-mono text-ink cursor-pointer">
+          <i data-lucide="timer" class="w-3.5 h-3.5 text-ochre"></i>
+          <span id="timer-display">00:00</span>
+        </button>
+        <button onclick="toggleSpeakerCues()" class="text-stone-500 hover:text-ink cursor-pointer" title="ซ่อนโพย (S หรือ N)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+    <p id="cue-text" class="text-[14.5px] text-ink leading-relaxed whitespace-pre-line"></p>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- AUTO-HIDE PAPER TOOLBAR DOCK (Hover bottom edge)                   -->
+  <!-- ================================================================== -->
+  <div id="dock-zone">
+    <div id="bottom-dock" class="bg-[#FFFDF8] border-2 border-ink rounded-md px-3.5 py-2 flex items-center gap-2.5 shadow-[4px_4px_0_rgba(28,25,23,0.22)]">
+      <button onclick="prevAction()" title="ย้อนกลับ (←)" class="w-8 h-8 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-ink flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+
+      <div id="slide-pills" class="flex items-center gap-1 px-1"></div>
+
+      <button onclick="nextAction()" title="ถัดไป / เปิดสเต็ป (Space หรือ →)" class="w-8 h-8 rounded border border-ink bg-ink hover:bg-stone-800 text-[#FFFDF8] flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+
+      <div class="w-px h-5 bg-stone-300 mx-1"></div>
+
+      <button onclick="revealAllCurrentSlide()" title="เปิดครบทุกสเต็ปในหน้านี้ (A)" class="px-2.5 h-8 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-ink text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="layers" class="w-3.5 h-3.5 text-fe"></i>
+        <span>Show All</span>
+      </button>
+
+      <button id="btn-cues-dock" onclick="toggleSpeakerCues()" title="เปิด/ปิดโพยพากย์ (S หรือ N)" class="px-2.5 h-8 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-ink text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="file-text" class="w-3.5 h-3.5 text-redpen"></i>
+        <span>Cues (S/N)</span>
+      </button>
+
+      <button onclick="openMermaidModal()" title="ดูผัง Mermaid.js + คัดลอกโค้ด (M)" class="px-2.5 h-8 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-ink text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="git-branch" class="w-3.5 h-3.5 text-be"></i>
+        <span>Mermaid (M)</span>
+      </button>
+
+      <button onclick="toggleFullscreen()" title="เต็มจอ (F / F11)" class="w-8 h-8 rounded border border-stone-300 bg-[#F7F3EA] hover:bg-stone-200 text-ink flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MERMAID.JS PRINT SHEET MODAL (Key: M)                              -->
+  <!-- ================================================================== -->
+  <div id="mermaid-modal" onclick="if(event.target===this) closeMermaidModal()">
+    <div class="bg-[#FFFDF8] border-2 border-ink rounded-md w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden shadow-[8px_8px_0_rgba(28,25,23,0.28)]">
+      <div class="px-6 py-4 border-b border-stone-300 flex items-center justify-between bg-[#F7F3EA]">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded border border-be bg-blue-50 text-be flex items-center justify-center">
+            <i data-lucide="git-branch" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 id="mermaid-modal-title" class="text-base font-bold text-ink">Mermaid.js Diagram &amp; Source Code</h3>
+            <p class="text-xs text-stone-600">คัดลอกโค้ดไปวางใน Canva, Notion, GitHub หรือ Mermaid Live ได้ทันที</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyMermaidCode()" id="btn-copy-mermaid"
+            class="px-3.5 py-1.5 rounded bg-ink hover:bg-stone-800 text-[#FFFDF8] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Mermaid Code</span>
+          </button>
+          <button onclick="closeMermaidModal()" class="w-8 h-8 rounded border border-stone-300 bg-[#FFFDF8] hover:bg-stone-200 text-ink flex items-center justify-center cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-6 pt-2 flex items-center gap-2 border-b border-stone-300 bg-[#FAF7F0]">
+        <button id="tab-mermaid-preview" onclick="switchMermaidTab('preview')"
+          class="px-4 py-2 text-xs font-bold border-b-2 border-ink text-ink cursor-pointer">Live Rendered Diagram</button>
+        <button id="tab-mermaid-code" onclick="switchMermaidTab('code')"
+          class="px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-stone-500 hover:text-ink cursor-pointer">Mermaid.js Source Code</button>
+      </div>
+
+      <div class="p-6 overflow-auto flex-1 bg-[#FFFDF8]">
+        <div id="mermaid-preview-pane" class="flex items-center justify-center min-h-[340px]"></div>
+        <pre id="mermaid-code-pane" class="hidden rounded border border-stone-300 bg-[#F7F3EA] p-5 text-sm font-mono text-ink overflow-x-auto leading-relaxed"><code id="mermaid-code-box"></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE PROGRESS BAR -->
+  <div id="progress-bar-track">
+    <div id="progress-bar-fill"></div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- PRESENTATION ENGINE                                                -->
+  <!-- ================================================================== -->
+  <script>
+    const SPEAKER_CUES = {
+      1: {
+        pace: '~0:45',
+        text: '• เกริ่นนำ: วันนี้จะมานำเสนอ Blueprint การทำ CI/CD ที่ออกแบบมาเฉพาะทีมไซซ์ 4 คนของเรา (BE 2, FE 1, Infra 1)\n• เป้าหมาย: เพื่อให้เรารับมือ Requirement ที่เปลี่ยนไวได้โดยโค้ดไม่ชน ระบบไม่พัง และไม่ต้องมา Deploy มือดึกๆ\n• ใช้เวลาประมาณ 10 นาที ครอบคลุมตั้งแต่หลักการ ปัญหาจริง ตัวเลือก Workflow จนถึงแผนเริ่มทำใน 3 สัปดาห์ครับ'
+      },
+      2: {
+        pace: '~1:00',
+        text: '• อธิบาย CI (สเต็ป 1): เหมือนเครื่องตรวจ QC อัตโนมัติ ทุกครั้งที่เปิด PR ระบบจะ Build + Lint + Test ให้ทันที รู้บั๊กใน 3 นาที\n• อธิบาย CD (สเต็ป 2): คือสายพานส่งขึ้น Staging อัตโนมัติ แล้วรอคนกด Approve 1 คลิกขึ้น Production\n• ย้ำจุดต่าง (สเต็ป 3): ทีมเราแนะนำเริ่มจาก Continuous Delivery (มีปุ่มเบรกก่อนขึ้น Prod) จะปลอดภัยและคุมจังหวะได้ดีที่สุดครับ'
+      },
+      3: {
+        pace: '~1:00',
+        text: '• เทียบซ้าย–ขวา: แบบ Manual (สเต็ป 1) ทุกครั้งที่บรีฟเปลี่ยน เราเสียเวลา Deploy 2–4 ชม. เสี่ยงลืมสคริปต์และแก้สดบน Prod\n• แบบ CI/CD (สเต็ป 2): ทุกอย่างทำซ้ำได้ 100% ผ่าน Docker Image เดิม ใช้เวลาไม่ถึง 10 นาที และย้อนกลับได้ใน 30 วิ\n• ชี้ตัวเลขด้านล่าง (สเต็ป 3): เวลาลดลงกว่า 10 เท่า ทำให้ทีมกล้าปล่อยของถี่ขึ้นโดยไม่เครียดครับ'
+      },
+      4: {
+        pace: '~1:00',
+        text: '• โฟกัสที่บริบททีม 4 คนของเรา เมื่อ Requirement เปลี่ยนบ่อยจะเกิด 4 คอขวดหลักตามผังนี้ครับ\n• ไล่ทีละจุด: (1) BE 2 คนแก้ไฟล์เดียวกันจน Conflict (2) FE ต้องนั่งรอ BE ทำ API เสร็จก่อนถึงเริ่มงานได้\n• (3) แก้ DB มือแล้ว Schema ไม่ตรงกันพังทั้งระบบ และ (4) Infra คนเดียวแบกงาน Deploy มือจนปล่อยงานไม่ทันใจ'
+      },
+      5: {
+        pace: '~1:15',
+        text: '• นำเสนอ 3 Workflow ยอดนิยม: GitHub Flow (เรียบง่ายเร็ว), Trunk-Based (รวมถี่สุด + Feature Flags), และ Simplified GitFlow (แยก develop)\n• ชี้ตารางเปรียบเทียบ (สเต็ป 4): GitFlow ดีสำหรับทีมใหญ่ที่มีรอบปล่อยตายตัว แต่ถ้าบรีฟเปลี่ยนบ่อยจะเสียเวลากับการ Sync หลายกิ่ง\n• ส่วน TBD เร็วมากแต่ต้องมี Automated Test แน่นเกือบ 100% ไม่งั้น Production เสี่ยงพังง่ายครับ'
+      },
+      6: {
+        pace: '~1:00',
+        text: '• ฟันธงให้พี่เลี้ยง/หัวหน้าเห็นชัดๆ: เราเลือก "GitHub Flow + Staging Environment + Feature Flags" ครับ\n• เหตุผล 3 ข้อ: (1) เหลือกิ่ง main กิ่งเดียวไม่ปวดหัวเรื่อง Sync (2) ทุก Merge ขึ้น Staging ให้เทสต์ก่อนกดปล่อย Prod\n• (3) ฟีเจอร์ไหนบรีฟยังไม่นิ่ง เอา Feature Flag ครอบไว้ได้ ทำให้ส่วนอื่นขึ้น Prod ต่อได้ทันทีโดยไม่โดนดึงช้าครับ'
+      },
+      7: {
+        pace: '~1:30',
+        text: '• สไลด์นี้คือหัวใจของพรีเซนต์ — ภาพรวมการทำงานร่วมกันของทั้ง 4 คนแบบ Step-by-Step ตั้งแต่ต้นจนขึ้น Prod\n• ไล่ทีละเฟส: (1) Contract First ออกแบบ Swagger ก่อน (2) BE1/BE2/FE วิ่งคู่ขนานกันเลย FE ใช้ Mock API ไม่ต้องรอ\n• (3) เปิด PR ให้ BE รีวิวสลับกัน + CI เฝ้าประตู (4) Merge แล้วขึ้น Staging + Auto DB Migrate → กด Approve ขึ้น Prod ครับ'
+      },
+      8: {
+        pace: '~1:00',
+        text: '• เจาะลึกฝั่ง App Team: กุญแจสำคัญคือเอกสาร "OpenAPI / Swagger" ตรงกลาง แค่คุย Spec กัน 15 นาทีก็แยกย้ายทำพร้อมกันได้\n• ฝั่ง BE (สเต็ป 2): แบ่งงานตาม Feature Slice ลด Conflict และทำ Cross-Review (BE1 ⇄ BE2) เพื่อลด Single Point of Failure\n• ฝั่ง FE (สเต็ป 3): ทำ UI กับ Mock Server ให้จบ พอ BE ขึ้น Staging แค่สลับ API_URL ก็เทสต์จริงได้ทันทีครับ'
+      },
+      9: {
+        pace: '~1:00',
+        text: '• เจาะลึกฝั่ง Infra/DB ที่มี 1 คน: ต้องใช้ Automation แทนแรงมือ ตั้งแต่ Build Docker Image ครั้งเดียวใช้ทั้ง Staging และ Prod\n• จุดที่หัวหน้ามักห่วงสุดคือ Database (สเต็ป 3): ใช้ Versioned Migration + หลัก Expand & Contract ห้าม Drop Column ทันทีเมื่อแก้บรีฟ\n• ปิดท้ายด้วย Safety Net (สเต็ป 4): ถ้า Health Check หลัง Deploy พัง ระบบสลับกลับ Image ก่อนหน้าได้ภายใน 60 วินาทีครับ'
+      },
+      10: {
+        pace: '~0:45',
+        text: '• สรุปแผนลงมือทำจริงใน 3 สัปดาห์ โดยไม่ต้องหยุดงานฟีเจอร์: W1 ตั้ง CI & Swagger → W2 ขึ้น Auto Staging → W3 เปิด Prod & ซ้อม Rollback\n• ย้ำผลลัพธ์ที่จับต้องได้: ปล่อยงานได้ทุกวัน ลดเวลาคอยและ Conflict เกิน 70% และกู้ระบบได้ในไม่ถึง 1 นาที\n• ปิดจบ: ขอบคุณครับ พี่เลี้ยงหรือหัวหน้ามีคำถามหรือข้อเสนอแนะตรงจุดไหนเพิ่มเติมไหมครับ?'
+      }
+    };
+
+    const MERMAID_DIAGRAMS = {
+      1: {
+        title: 'Slide 01 — CI/CD Core Loop Overview',
+        code: `flowchart LR
+    BE1["BE1: API & Spec"] --> CI(("CI: Build & Test"))
+    BE2["BE2: Logic & Review"] --> CI
+    FE["FE: UI & Mock/Staging"] --> CI
+    CI --> CD(("CD: Staging & Prod"))
+    CD --> INFRA["Infra/DB: Safe Ops & Rollback"]
+    INFRA -.->|"Feedback & Metrics"| BE1`
+      },
+      2: {
+        title: 'Slide 02 — Basic CI/CD Pipeline',
+        code: `flowchart LR
+    subgraph CI ["Continuous Integration"]
+        A["1. Code Push / PR"] --> B["2. Build & Lint"]
+        B --> C["3. Automated Test"]
+        C -.->|"Fail: Fast Feedback < 3m"| A
+    end
+    subgraph CD ["Continuous Delivery / Deployment"]
+        C -->|"Pass"| D["4. Auto Deploy Staging"]
+        D --> E{"1-Click Approve?"}
+        E -->|"Delivery: Approved"| F["5. Production LIVE"]
+    end`
+      },
+      3: {
+        title: 'Slide 03 — Manual Workflow vs Automated CI/CD',
+        code: `flowchart TB
+    subgraph Manual ["แบบเดิม: Manual Deploy (2-4 ชม.)"]
+        M1["รวมโค้ดทีเดียว"] --> M2["Build มือ / SSH"]
+        M2 --> M3["แก้ SQL มือ"]
+        M3 --> M4["Production ล่ม / Hotfix มือ"]
+    end
+    subgraph CICD ["แบบใหม่: Automated CI/CD (5-10 นาที)"]
+        C1["Git Push / PR"] --> C2["Auto Lint + Test + Docker"]
+        C2 --> C3["Auto Staging + DB Migrate"]
+        C3 --> C4["1-Click Prod & Instant Rollback (< 60s)"]
+    end`
+      },
+      4: {
+        title: 'Slide 04 — 4-Dev Team Topology & Pain Points',
+        code: `graph TD
+    REQ(("Requirement เปลี่ยนบ่อย"))
+    BE1["BE1: API & Logic"]
+    BE2["BE2: API & Queries"]
+    FE["FE: Web UI"]
+    INFRA["Infra/DB/Server"]
+
+    BE1 <-->|"01: Merge Conflict"| BE2
+    BE1 -.->|"02: FE รอ API นาน"| FE
+    BE2 -.->|"03: แก้ DB พังทั้งระบบ"| INFRA
+    FE -.->|"04: Deploy ช้า คอขวด Infra"| INFRA
+    REQ --> BE1
+    REQ --> BE2
+    REQ --> FE`
+      },
+      5: {
+        title: 'Slide 05 — 3 Git Workflows Comparison',
+        code: `flowchart LR
+    subgraph GHF ["1. GitHub Flow"]
+        G1["main"] --> G2["feat/* (1-2 วัน)"] --> G3["PR + CI"] --> G4["Merge & Deploy"]
+    end
+    subgraph TBD ["2. Trunk-Based Dev"]
+        T1["main"] --> T2["Short Commit (< 1 วัน)"] --> T3["Feature Flags"] --> T4["Continuous Release"]
+    end
+    subgraph GF ["3. Simplified GitFlow"]
+        F1["feature/*"] --> F2["develop (Staging)"] --> F3["Release PR"] --> F4["main (Prod)"]
+    end`
+      },
+      6: {
+        title: 'Slide 06 — Recommended: GitHub Flow + Staging & Feature Flags',
+        code: `flowchart LR
+    F["feat/* (1-2 วัน) + Feature Flags"] --> PR["Open PR: Review + Auto CI"]
+    PR -->|"Merge"| M["main (Single Source)"]
+    M -->|"Auto Deploy"| STG["Staging Environment"]
+    STG --> QA{"QA / Lead Approve?"}
+    QA -->|"1-Click Promote"| PROD["Production LIVE"]
+    PROD -.->|"Error / Health Fail"| RB["Instant Rollback (< 60s)"]`
+      },
+      7: {
+        title: 'Slide 07 — End-to-End 4-Role Sequence Blueprint',
+        code: `sequenceDiagram
+    autonumber
+    participant BE1 as BE1 (Backend)
+    participant BE2 as BE2 (Backend)
+    participant FE as FE (Frontend)
+    participant CI as Infra / CI-CD & DB
+
+    Note over BE1,FE: Phase 1 - Contract First
+    BE1->>BE2: ออกแบบ OpenAPI / Swagger + Schema
+    BE1-->>FE: ส่ง Swagger Spec (Gen Mock API)
+
+    Note over BE1,FE: Phase 2 - Parallel Development
+    par ทำงานคู่ขนาน
+        BE1->>BE1: feat/be-a + Unit Test
+    and
+        BE2->>BE2: feat/be-b + Unit Test
+    and
+        FE->>FE: feat/fe-ui (ต่อ Mock API)
+    end
+
+    Note over BE1,CI: Phase 3 - PR & CI Gate
+    BE1->>BE2: เปิด PR (BE2 Peer Review)
+    BE2->>BE1: เปิด PR (BE1 Peer Review)
+    BE1->>CI: CI รัน Lint, Unit Test, Migration Dry-Run
+    FE->>CI: เปิด PR -> CI รัน ESLint, TypeCheck, Build
+
+    Note over FE,CI: Phase 4 - Staging to Production
+    CI->>CI: Merge main -> Build Docker + Auto Staging + DB Migrate
+    FE->>CI: สลับต่อ Staging API + Smoke Test
+    CI->>CI: 1-Click Approve -> Production LIVE (Rollback Ready)`
+      },
+      8: {
+        title: 'Slide 08 — Parallel BE (2) & FE (1) Collaboration',
+        code: `flowchart LR
+    subgraph BE ["Backend Team: BE1 & BE2"]
+        B1["BE1: feat/orders"] --> PRB["Cross Peer Review (BE1 & BE2)"]
+        B2["BE2: feat/payment"] --> PRB
+        PRB --> CIB["CI: Unit & API Tests"]
+    end
+
+    SPEC(("OpenAPI / Swagger Contract"))
+    B1 --> SPEC
+    SPEC -->|"Auto Mock Server"| F1
+
+    subgraph FE ["Frontend Team: FE"]
+        F1["1. ทำ UI ด้วย Mock API"] --> F2["2. สลับต่อ Staging API"]
+        F2 --> PRF["FE PR: ESLint + TypeCheck + Build"]
+    end`
+      },
+      9: {
+        title: 'Slide 09 — Infra / DB Automation & Instant Rollback',
+        code: `flowchart LR
+    GH["GitHub Actions"] -->|"Build Once"| IMG["Docker Image app:v1.4.2"]
+    IMG -->|"Auto Deploy"| STG["Staging Env"]
+    STG -->|"1-Click Promote Same Image"| PROD["Production Env"]
+    MIG["Auto DB Migration: Expand & Contract"] --> STG
+    MIG --> PROD
+    PROD --> HC{"Health Check OK?"}
+    HC -->|"Yes"| LIVE["Monitoring & Metrics"]
+    HC -->|"No: Error Detected"| RB["Auto Rollback to v1.4.1 (< 60s)"]
+    RB --> ALERT["Alert Slack / Discord"]`
+      },
+      10: {
+        title: 'Slide 10 — 3-Week Implementation Roadmap',
+        code: `flowchart LR
+    W1["Week 1: Foundation<br/>GitHub Flow + Branch Protection<br/>Auto Lint/Test CI + Swagger"] --> W2["Week 2: Staging Automation<br/>Dockerize FE & BE<br/>Auto-Deploy Staging + DB Migrate"]
+    W2 --> W3["Week 3: Production Ready<br/>1-Click Prod Approval<br/>Feature Flags + Rollback Drill"]
+    W3 --> KPI["Impact: Daily Deploy<br/>-70% Conflict & Waiting<br/>MTTR < 1 Min"]`
+      }
+    };
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlideIdx = 0;
+    let currentStep = 0;
+    let cuesOpen = false;
+    let mermaidOpen = false;
+    let timerSeconds = 0;
+    let timerInterval = null;
+
+    // Paper-Ink Mermaid Theme
+    if (window.mermaid) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        themeVariables: {
+          background: '#FFFDF8',
+          primaryColor: '#EFF6FF',
+          primaryTextColor: '#1C1917',
+          primaryBorderColor: '#1D4ED8',
+          lineColor: '#44403C',
+          secondaryColor: '#F5F3FF',
+          tertiaryColor: '#ECFDF5',
+          noteBkgColor: '#FEF9E2',
+          noteBorderColor: '#B45309',
+          fontFamily: 'IBM Plex Sans Thai, sans-serif'
+        }
+      });
+    }
+
+    function scaleStage() {
+      const stage = document.getElementById('stage');
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = document.fullscreenElement ? 0 : 22;
+      const scale = Math.min((vw - pad) / 1600, (vh - pad) / 900);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    document.addEventListener('fullscreenchange', scaleStage);
+
+    function buildSlidePills() {
+      const container = document.getElementById('slide-pills');
+      container.innerHTML = '';
+      slides.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        const num = String(idx + 1).padStart(2, '0');
+        btn.title = `${num}. ${s.dataset.title || ''}`;
+        btn.className = 'slide-pill w-7 h-7 rounded font-mono text-xs font-semibold transition cursor-pointer flex items-center justify-center';
+        btn.textContent = num;
+        btn.onclick = () => goToSlide(idx, 'jump');
+        container.appendChild(btn);
+      });
+    }
+
+    function updateHUD() {
+      const slide = slides[currentSlideIdx];
+      const maxSteps = parseInt(slide.dataset.steps || '0', 10);
+      const slideNum = currentSlideIdx + 1;
+
+      document.getElementById('slide-num-current').textContent = String(slideNum).padStart(2, '0');
+      document.getElementById('slide-num-total').textContent = String(totalSlides).padStart(2, '0');
+      document.getElementById('footer-section-label').textContent = (slide.dataset.title || '').toUpperCase();
+
+      const slideFraction = maxSteps > 0 ? (currentStep / maxSteps) * (1 / totalSlides) : 0;
+      const pct = ((currentSlideIdx / totalSlides) + slideFraction + (maxSteps === 0 ? 1 / totalSlides : 0)) * 100;
+      document.getElementById('progress-bar-fill').style.width = `${Math.min(100, Math.max(4, pct))}%`;
+
+      const dotsEl = document.getElementById('step-dots');
+      if (maxSteps === 0) {
+        dotsEl.style.display = 'none';
+      } else {
+        dotsEl.style.display = 'flex';
+        dotsEl.innerHTML = '';
+        for (let i = 1; i <= maxSteps; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'w-2 h-2 rounded-full transition-all duration-300 ' +
+            (i <= currentStep ? 'bg-ink scale-110' : 'bg-stone-300');
+          dotsEl.appendChild(dot);
+        }
+      }
+
+      const btnMermaidTop = document.getElementById('btn-mermaid-top');
+      if (MERMAID_DIAGRAMS[slideNum]) {
+        btnMermaidTop.classList.remove('hidden');
+        btnMermaidTop.classList.add('flex');
+      } else {
+        btnMermaidTop.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.slide-pill').forEach((pill, i) => {
+        if (i === currentSlideIdx) {
+          pill.className = 'slide-pill w-7 h-7 rounded font-mono text-xs font-bold transition cursor-pointer flex items-center justify-center bg-ink text-[#FFFDF8]';
+        } else {
+          pill.className = 'slide-pill w-7 h-7 rounded font-mono text-xs font-medium transition cursor-pointer flex items-center justify-center bg-transparent text-stone-600 hover:bg-stone-200 hover:text-ink';
+        }
+      });
+
+      const cue = SPEAKER_CUES[slideNum];
+      if (cue) {
+        document.getElementById('cue-slide-title').textContent = `Slide ${String(slideNum).padStart(2, '0')} — ${slide.dataset.title}`;
+        document.getElementById('cue-pace').textContent = cue.pace;
+        document.getElementById('cue-text').textContent = cue.text;
+      }
+    }
+
+    function applyStepState(slide, step, animate = true) {
+      const htmlSteps = slide.querySelectorAll('[data-step]');
+      htmlSteps.forEach((el) => {
+        const s = parseInt(el.dataset.step, 10);
+        if (s <= step) {
+          el.classList.add('revealed');
+          if (animate && s === step) {
+            gsap.fromTo(el,
+              { opacity: 0, y: 14 },
+              { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out', overwrite: true }
+            );
+          } else {
+            gsap.set(el, { opacity: 1, y: 0 });
+          }
+        } else {
+          el.classList.remove('revealed');
+          if (animate) {
+            gsap.to(el, { opacity: 0, y: 12, duration: 0.24, ease: 'power2.in', overwrite: true });
+          } else {
+            gsap.set(el, { opacity: 0, y: 14 });
+          }
+        }
+      });
+
+      const svgSteps = slide.querySelectorAll('[data-svg-step]');
+      svgSteps.forEach((el) => {
+        const s = parseInt(el.dataset.svgStep, 10);
+        el.classList.remove('svg-revealed', 'svg-current');
+        if (s < step) {
+          el.classList.add('svg-revealed');
+        } else if (s === step && step > 0) {
+          el.classList.add('svg-revealed', 'svg-current');
+        }
+      });
+    }
+
+    function goToSlide(targetIdx, mode = 'forward') {
+      if (targetIdx < 0 || targetIdx >= totalSlides) return;
+      if (targetIdx === currentSlideIdx && mode !== 'init') return;
+
+      const prevSlide = slides[currentSlideIdx];
+      const nextSlide = slides[targetIdx];
+      const direction = targetIdx > currentSlideIdx ? 1 : -1;
+
+      if (mode !== 'init') {
+        prevSlide.classList.remove('active');
+        gsap.set(prevSlide, { clearProps: 'transform,opacity' });
+      }
+
+      currentSlideIdx = targetIdx;
+      const maxSteps = parseInt(nextSlide.dataset.steps || '0', 10);
+
+      if (mode === 'backward' || mode === 'jump') {
+        currentStep = maxSteps;
+      } else {
+        currentStep = 0;
+      }
+
+      nextSlide.classList.add('active');
+      applyStepState(nextSlide, currentStep, false);
+
+      gsap.fromTo(nextSlide,
+        { opacity: 0, x: mode === 'init' ? 0 : direction * 28 },
+        { opacity: 1, x: 0, duration: 0.38, ease: 'power2.out', clearProps: 'transform' }
+      );
+
+      updateHUD();
+    }
+
+    function nextAction() {
+      if (mermaidOpen) return;
+      const slide = slides[currentSlideIdx];
+      const maxSteps = parseInt(slide.dataset.steps || '0', 10);
+
+      if (currentStep < maxSteps) {
+        currentStep++;
+        applyStepState(slide, currentStep, true);
+        updateHUD();
+      } else if (currentSlideIdx < totalSlides - 1) {
+        goToSlide(currentSlideIdx + 1, 'forward');
+      }
+    }
+
+    function prevAction() {
+      if (mermaidOpen) return;
+      const slide = slides[currentSlideIdx];
+      if (currentStep > 0) {
+        currentStep--;
+        applyStepState(slide, currentStep, true);
+        updateHUD();
+      } else if (currentSlideIdx > 0) {
+        goToSlide(currentSlideIdx - 1, 'backward');
+      }
+    }
+
+    function revealAllCurrentSlide() {
+      const slide = slides[currentSlideIdx];
+      const maxSteps = parseInt(slide.dataset.steps || '0', 10);
+      currentStep = maxSteps;
+      applyStepState(slide, currentStep, true);
+      updateHUD();
+    }
+
+    function toggleSpeakerCues() {
+      cuesOpen = !cuesOpen;
+      const drawer = document.getElementById('speaker-drawer');
+      const dockBtn = document.getElementById('btn-cues-dock');
+      drawer.classList.toggle('open', cuesOpen);
+      if (cuesOpen) {
+        dockBtn.classList.add('bg-stone-200', 'border-ink');
+      } else {
+        dockBtn.classList.remove('bg-stone-200', 'border-ink');
+      }
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      } else {
+        timerInterval = setInterval(() => {
+          timerSeconds++;
+          updateTimerText();
+        }, 1000);
+      }
+    }
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 0;
+      updateTimerText();
+    }
+
+    async function openMermaidModal() {
+      const slideNum = currentSlideIdx + 1;
+      const data = MERMAID_DIAGRAMS[slideNum];
+      if (!data) return;
+
+      mermaidOpen = true;
+      document.getElementById('mermaid-modal').classList.add('open');
+      document.getElementById('mermaid-modal-title').textContent = data.title;
+      document.getElementById('mermaid-code-box').textContent = data.code;
+      switchMermaidTab('preview');
+
+      const previewPane = document.getElementById('mermaid-preview-pane');
+      previewPane.innerHTML = '<div class="text-stone-500 text-sm font-mono">Rendering Mermaid.js diagram...</div>';
+
+      if (window.mermaid) {
+        try {
+          const uniqueId = 'mmd-' + slideNum + '-' + Date.now();
+          const { svg } = await mermaid.render(uniqueId, data.code);
+          previewPane.innerHTML = svg;
+          const svgEl = previewPane.querySelector('svg');
+          if (svgEl) {
+            svgEl.style.maxWidth = '100%';
+            svgEl.style.height = 'auto';
+          }
+        } catch (err) {
+          previewPane.innerHTML = `<div class="text-redpen text-sm">ไม่สามารถเรนเดอร์ Mermaid อัตโนมัติได้ กรุณาดูที่แท็บ Source Code (${err.message})</div>`;
+        }
+      } else {
+        previewPane.innerHTML = '<div class="text-ochre text-sm">Offline mode: กรุณาเปิดแท็บ Source Code เพื่อคัดลอกโค้ด Mermaid.js</div>';
+      }
+    }
+
+    function closeMermaidModal() {
+      mermaidOpen = false;
+      document.getElementById('mermaid-modal').classList.remove('open');
+    }
+
+    function switchMermaidTab(tab) {
+      const pPane = document.getElementById('mermaid-preview-pane');
+      const cPane = document.getElementById('mermaid-code-pane');
+      const pBtn = document.getElementById('tab-mermaid-preview');
+      const cBtn = document.getElementById('tab-mermaid-code');
+
+      if (tab === 'preview') {
+        pPane.classList.remove('hidden');
+        cPane.classList.add('hidden');
+        pBtn.className = 'px-4 py-2 text-xs font-bold border-b-2 border-ink text-ink cursor-pointer';
+        cBtn.className = 'px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-stone-500 hover:text-ink cursor-pointer';
+      } else {
+        pPane.classList.add('hidden');
+        cPane.classList.remove('hidden');
+        cBtn.className = 'px-4 py-2 text-xs font-bold border-b-2 border-ink text-ink cursor-pointer';
+        pBtn.className = 'px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-stone-500 hover:text-ink cursor-pointer';
+      }
+    }
+
+    function copyMermaidCode() {
+      const code = document.getElementById('mermaid-code-box').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('btn-copy-mermaid');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300"></i><span>Copied!</span>';
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => {
+          btn.innerHTML = orig;
+          if (window.lucide) lucide.createIcons();
+        }, 1600);
+      });
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (mermaidOpen) closeMermaidModal();
+        else if (cuesOpen) toggleSpeakerCues();
+        return;
+      }
+      if (mermaidOpen) {
+        if (e.key.toLowerCase() === 'm') closeMermaidModal();
+        return;
+      }
+      switch (e.key) {
+        case 'ArrowRight':
+        case ' ':
+        case 'PageDown':
+          e.preventDefault();
+          if (e.shiftKey && currentSlideIdx < totalSlides - 1) goToSlide(currentSlideIdx + 1, 'jump');
+          else nextAction();
+          break;
+        case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault();
+          if (e.shiftKey && currentSlideIdx > 0) goToSlide(currentSlideIdx - 1, 'jump');
+          else prevAction();
+          break;
+        case 's':
+        case 'S':
+        case 'n':
+        case 'N':
+          e.preventDefault();
+          toggleSpeakerCues();
+          break;
+        case 'm':
+        case 'M':
+          e.preventDefault();
+          openMermaidModal();
+          break;
+        case 'a':
+        case 'A':
+          e.preventDefault();
+          revealAllCurrentSlide();
+          break;
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case 'Home':
+          e.preventDefault();
+          goToSlide(0, 'jump');
+          break;
+        case 'End':
+          e.preventDefault();
+          goToSlide(totalSlides - 1, 'jump');
+          break;
+      }
+    });
+
+    document.getElementById('stage').addEventListener('click', (e) => {
+      if (e.target.closest('button, a, #mermaid-modal, #speaker-drawer, #bottom-dock')) return;
+      nextAction();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      buildSlidePills();
+      scaleStage();
+      goToSlide(0, 'init');
+    });
+  </script>
+</body>
+</html>
